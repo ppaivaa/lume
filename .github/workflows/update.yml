@@ -1,0 +1,47 @@
+name: Procurar novidades
+
+on:
+  schedule:
+    - cron: "15 7 * * *"   # todos os dias, ~7h15 em Lisboa (8h15 no verão)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [config.json, data/devices/**]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - run: npm ci --omit=dev
+        working-directory: scripts
+      - run: node --test
+        working-directory: scripts
+      - name: Procurar artigos, citações e eventos
+        run: node scripts/update.mjs
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          SUBSCRIPTIONS_PRIVATE_KEY: ${{ secrets.SUBSCRIPTIONS_PRIVATE_KEY }}
+      - name: Guardar resultados
+        run: |
+          git config user.name "lume-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Sem alterações"; exit 0; fi
+          git commit -m "Novidades de $(date -u +%Y-%m-%d)"
+          git pull --rebase --autostash
+          git push

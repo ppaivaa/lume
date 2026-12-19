@@ -1,0 +1,8 @@
+{
+  "name": "lume-update",
+  "private": true,
+  "type": "module",
+  "description": "Daily job: new papers, citations and conferences, then Web Push",
+  "scripts": { "update": "node update.mjs", "test": "node --test" },
+  "dependencies": { "web-push": "^3.6.7" }
+}
