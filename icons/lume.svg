@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
 <defs>
-<radialGradient id="bg" cx=".3" cy=".22" r="1.05"><stop offset="0" stop-color="#F2A36F"/><stop offset=".45" stop-color="#D0643A"/><stop offset="1" stop-color="#7A2E1C"/></radialGradient>
+<radialGradient id="bg" cx=".3" cy=".22" r="1.05"><stop offset="0" stop-color="#7C74FF"/><stop offset=".45" stop-color="#4F46E5"/><stop offset="1" stop-color="#6D28D9"/></radialGradient>
 <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF4D6" stop-opacity=".95"/><stop offset=".35" stop-color="#FFE3A8" stop-opacity=".45"/><stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient>
-<linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F6EBDD"/></linearGradient>
-<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#4A1A0E" flood-opacity=".38"/></filter>
+<linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F1F0FB"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#1E1B4B" flood-opacity=".38"/></filter>
 </defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
 <circle cx="712" cy="282" r="330" fill="url(#glow)"/>
@@ -13,11 +13,11 @@
 </g>
 <g filter="url(#sh)">
 <path d="M282 250 h330 l130 130 v394 a40 40 0 0 1 -40 40 h-420 a40 40 0 0 1 -40 -40 v-484 a40 40 0 0 1 40 -40z" fill="url(#page)"/>
-<path d="M612 250 v90 a40 40 0 0 0 40 40 h90z" fill="#EBD6C2"/>
+<path d="M612 250 v90 a40 40 0 0 0 40 40 h90z" fill="#E4E1F7"/>
 </g>
 <g stroke-linecap="round" stroke-width="34">
-<path d="M330 480 h300" stroke="#D0643A"/>
-<path d="M330 566 h360" stroke="#E7CDB7"/>
-<path d="M330 652 h260" stroke="#E7CDB7"/>
+<path d="M330 480 h300" stroke="#4F46E5"/>
+<path d="M330 566 h360" stroke="#D9D6F5"/>
+<path d="M330 652 h260" stroke="#D9D6F5"/>
 </g>
 </svg>

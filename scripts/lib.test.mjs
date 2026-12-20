@@ -27,7 +27,7 @@ test("parses WikiCFP search results", () => {
   assert.equal(ev.length, 2);
   assert.deepEqual(ev[0], { id: "cfp187654", acronym: "WATOC 2027", name: "World Association of Theoretical & Computational Chemists Congress",
     when: "Jul 4, 2027 - Jul 9, 2027", start: "2027-07-04", end: "2027-07-09", where: "Lisbon, Portugal", deadline: "2027-02-15",
-    url: "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=187654", keywords: ["computational chemistry"] });
+    url: "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=187654", source: "wikicfp", keywords: ["computational chemistry"] });
   assert.equal(ev[1].start, ""); assert.equal(ev[1].where, ""); assert.equal(ev[1].deadline, "2027-03-01");
   assert.equal(parseCfpDate("Sept 3, 2027"), "2027-09-03");
 });

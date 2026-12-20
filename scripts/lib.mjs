@@ -73,6 +73,7 @@ export function parseWikiCfp(html, keyword) {
       where: unent(m[5]) === "N/A" ? "" : unent(m[5]),
       deadline: parseCfpDate(deadlineTxt),
       url: "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=" + m[1],
+      source: "wikicfp",
       keywords: [keyword],
     });
   }

@@ -185,7 +185,10 @@ async function events() {
       const byId = new Map();
       for (const html of pages) for (const e of parseWikiCfp(html, kw)) byId.set(e.id, e);
       // only events that have not happened yet; undated ones only if their deadline is still ahead
-      const list = [...byId.values()].filter(e => e.start ? (e.end || e.start) >= today : e.deadline >= today);
+      // WikiCFP also lists journal calls for papers, which are not events
+      const list = [...byId.values()]
+        .filter(e => !/\b(journal|special issue|book chapter|call for chapters)\b/i.test(e.name + " " + e.acronym))
+        .filter(e => e.start ? (e.end || e.start) >= today : e.deadline >= today);
       added.push(...mergeItems(feed.events, list, {
         now, baseline: !seen.has(kw.toLowerCase()),
         update: (old, it) => { Object.assign(old, { ...it, keywords: [...new Set([...(old.keywords || []), kw])], found: old.found, baseline: old.baseline }) },
