@@ -37,6 +37,7 @@ export function toWork(w) {
     venue: (src && src.display_name) || "",
     type: w.type || "",
     oa: !!(w.open_access && w.open_access.is_oa),
+    pdf: (w.best_oa_location && (w.best_oa_location.pdf_url || w.best_oa_location.landing_page_url)) || (w.open_access && w.open_access.oa_url) || "",
     authors: authList(w),
     cites: w.cited_by_count || 0,
     abs: invAbs(w.abstract_inverted_index).slice(0, 900),

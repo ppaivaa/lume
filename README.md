@@ -48,6 +48,9 @@ The first check only records what already exists, so you are not flooded with al
 - **Who cited each paper:** Citations → Your papers, tap a paper to see every work that cites it.
 - **Reading list:** "Read later" on a paper copies it to the Reading tab, so it stays after the paper leaves the daily feed. You can also search any paper (title, DOI or words, via OpenAlex) and add it. The list is kept in `library.json` in your repository, so all your devices share it (needs the GitHub token on each device).
 - **Archive:** archived papers are in Papers → Archived, where you can restore them. Closing Settings saves your changes.
+- **Themes:** Editorial (default: paper colours, Source Serif 4 and IBM Plex Sans, both under the SIL Open Font License, in `fonts/`) or Classic, in Settings → Theme.
+- **PDF and "why this paper":** a PDF button when OpenAlex knows a free copy (Unpaywall data), and the shared words that make a paper close to your work.
+- **Notes, tags and BibTeX:** papers in the reading list can carry a note and tags; Reading → Export BibTeX writes the list (or one tag) as a .bib file.
 - **Following:** add people or institutions in Settings; their new papers appear whatever the topic.
 - **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).

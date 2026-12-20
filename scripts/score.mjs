@@ -28,13 +28,13 @@ const stem = w => w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y"
   : w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w;
 
 // words and pairs of neighbouring words ("fatty acid", "acid synthase")
+const rawWords = text => String(text || "").toLowerCase()
+  .replace(/<[^>]+>/g, " ")
+  .replace(/\bqm\s*\/\s*mm\b/g, "qmmm").replace(/\bdft\b/g, "dft")
+  .split(/[^a-z0-9\u00c0-\u024f]+/)
+  .filter(w => w.length > 2 && !/^\d+$/.test(w) && !STOP.has(w));
 export function terms(text) {
-  const words = String(text || "").toLowerCase()
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\bqm\s*\/\s*mm\b/g, "qmmm").replace(/\bdft\b/g, "dft")
-    .split(/[^a-z0-9\u00c0-\u024f]+/)
-    .filter(w => w.length > 2 && !/^\d+$/.test(w) && !STOP.has(w))
-    .map(stem);
+  const words = rawWords(text).map(stem);
   const out = words.slice();
   for (let i = 1; i < words.length; i++) out.push(words[i - 1] + " " + words[i]);
   return out;
@@ -79,10 +79,31 @@ export function makeScorer({ mine = [], like = [], dislike = [], pool = [] }) {
   for (const w of dislike) addInto(prof, vec(tfOf(w), idf), -1.2 / Math.max(3, dislike.length));
   for (const [t, x] of prof) if (x <= 0) prof.delete(t);
   let n = 0; for (const x of prof.values()) n += x * x; n = Math.sqrt(n) || 1;
-  return w => {
+  const score = w => {
     let s = 0;
     for (const [t, x] of vec(tfOf(w), idf)) { const p = prof.get(t); if (p) s += p * x }
     // cosine ~0.25 already means "same subject"; spread it over 0..100
     return Math.round(100 * (1 - Math.exp(-(s / n) / 0.06)));
   };
+  // the shared words that weigh most in the score, for "why this paper"
+  score.why = (w, k = 5) => {
+    const parts = [];
+    for (const [t, x] of vec(tfOf(w), idf)) { const p = prof.get(t); if (p) parts.push([t, p * x]) }
+    parts.sort((a, b) => b[1] - a[1]);
+    const out = [];
+    for (const [t] of parts) {
+      // a pair of words already says what its single words say
+      if (out.some(o => o.includes(t) || t.includes(o))) continue;
+      out.push(t);
+      if (out.length >= k) break;
+    }
+    // show the words as the paper writes them, not their stems
+    const raw = rawWords(textOf(w)), surf = new Map();
+    raw.forEach((r, i) => {
+      const st = stem(r); if (!surf.has(st)) surf.set(st, r);
+      if (i) { const pair = stem(raw[i - 1]) + " " + st; if (!surf.has(pair)) surf.set(pair, raw[i - 1] + " " + r) }
+    });
+    return out.map(t => (surf.get(t) || t).replace(/\bqmmm\b/g, "QM/MM").replace(/\bdft\b/g, "DFT"));
+  };
+  return score;
 }

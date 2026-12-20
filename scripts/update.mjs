@@ -57,7 +57,7 @@ const oa = (p, params = {}) => {
   if (KEY) u.searchParams.set("api_key", KEY);
   return get(u.toString());
 };
-const SELECT = "id,doi,title,publication_date,primary_location,type,authorships,cited_by_count,abstract_inverted_index,open_access";
+const SELECT = "id,doi,title,publication_date,primary_location,type,authorships,cited_by_count,abstract_inverted_index,open_access,best_oa_location";
 
 const errors = [];
 async function step(name, fn) {

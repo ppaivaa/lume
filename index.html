@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Lume</title>
 <meta name="description" content="Alerts for new papers, citations and conferences">
-<meta name="theme-color" content="#F4F4F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141310" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Lume">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("lume.theme"))||"editorial"}catch(_){document.documentElement.dataset.theme="editorial"}</script>
 <link rel="icon" href="icons/lume.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
@@ -302,6 +303,125 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:all .25s;z-index:60;pointer-events:none;max-width:88vw;text-align:center;box-shadow:var(--sh2)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media (min-width:900px){ .toast{bottom:28px} }
+
+/* ================= Editorial theme (default). "Classic" is everything above. ================= */
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-ext-400-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-serif-4-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-serif-4-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root[data-theme=editorial]{
+  --bg:#F6F3EC; --side:#EFEBE1; --card:#FBF9F4; --raised:#FFFFFF;
+  --ink:#1C1B18; --ink2:#55514A; --ink3:#8C877D; --hair:rgba(28,27,24,.13); --line:rgba(28,27,24,.13); --fill:rgba(28,27,24,.06);
+  --accent:#A23B1E; --accent2:#A23B1E; --accent-ink:#FFFFFF; --accent-soft:rgba(162,59,30,.08);
+  --warm:#B5651D; --green:#3F6B45; --gold:#A07A1F; --red:#A23B1E;
+  --sh1:none; --sh2:0 10px 40px rgba(28,27,24,.16); --r:4px;
+  --sans:"IBM Plex Sans",-apple-system,system-ui,sans-serif;
+  --display:"Source Serif 4","New York",Georgia,serif;
+  --serif:"Source Serif 4","New York",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root[data-theme=editorial]{
+  --bg:#141310; --side:#1A1915; --card:#1C1B17; --raised:#26241F;
+  --ink:#ECE7DC; --ink2:#B3AC9F; --ink3:#7D776C; --hair:rgba(236,231,220,.13); --line:rgba(236,231,220,.13); --fill:rgba(236,231,220,.08);
+  --accent:#E0805F; --accent2:#E0805F; --accent-ink:#141310; --accent-soft:rgba(224,128,95,.12);
+  --green:#8DB892; --gold:#D4B05A; --red:#E0805F; --warm:#D9935A;
+}}
+[data-theme=editorial] body{font-size:15px;letter-spacing:0}
+[data-theme=editorial] .title small{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+[data-theme=editorial] .title h1{font:600 36px/1.08 var(--serif);letter-spacing:-.015em}
+[data-theme=editorial] .topbar .mini{font-family:var(--serif)}
+[data-theme=editorial] h2.sec{font:600 11.5px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--ink);margin:34px 0 0;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+[data-theme=editorial] h2.sec .si{display:none}
+[data-theme=editorial] h2.sec button{font:500 12.5px var(--sans);letter-spacing:0;text-transform:none}
+[data-theme=editorial] .list{background:none;border-radius:0;box-shadow:none;border-bottom:1px solid var(--hair)}
+[data-theme=editorial] .row{background:none;padding:15px 2px 15px 2px}
+[data-theme=editorial] .row:hover{background:var(--fill)}
+[data-theme=editorial] .row.sel{background:var(--accent-soft)}
+[data-theme=editorial] .row+.row::before{left:0;border-top:1px solid var(--hair)}
+[data-theme=editorial] .row .lead-dot{display:none}
+[data-theme=editorial] .row .t{font:600 17.5px/1.3 var(--serif);letter-spacing:-.005em}
+[data-theme=editorial] .row .meta{font-size:11.5px;letter-spacing:.01em}
+[data-theme=editorial] .row .a{font-size:13px}
+[data-theme=editorial] .unread{width:7px;height:7px}
+[data-theme=editorial] .pill{border-radius:2px;background:none;border:1px solid var(--hair);font:500 10.5px var(--sans);text-transform:uppercase;letter-spacing:.06em;padding:2px 6px}
+[data-theme=editorial] .pill.accent,[data-theme=editorial] .pill.warm{border-color:currentColor;background:none}
+[data-theme=editorial] .pill.green{border-color:currentColor;background:none}
+[data-theme=editorial] .match i b{background:var(--accent)}
+[data-theme=editorial] .match{font-variant-numeric:tabular-nums}
+[data-theme=editorial] .chip{border-radius:2px;box-shadow:none;background:none;border:1px solid var(--hair);font-size:13px}
+[data-theme=editorial] .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+[data-theme=editorial] .seg{background:none;border-radius:0;padding:0;border-bottom:1px solid var(--hair);gap:18px;justify-content:flex-start}
+[data-theme=editorial] .seg button{flex:none;border-radius:0;padding:8px 0;color:var(--ink3);font-weight:500;margin-bottom:-1px;border-bottom:2px solid transparent}
+[data-theme=editorial] .seg button.on{background:none;box-shadow:none;color:var(--ink);border-bottom-color:var(--accent)}
+[data-theme=editorial] .btn{border-radius:3px;background:none;border:1px solid var(--hair);font-weight:500}
+[data-theme=editorial] .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+[data-theme=editorial] .fb button{border-radius:3px}
+[data-theme=editorial] .metric{background:none;border-radius:0;border-top:1px solid var(--hair);padding:12px 2px 6px}
+[data-theme=editorial] .metric .k{font:600 10.5px var(--sans);text-transform:uppercase;letter-spacing:.1em}
+[data-theme=editorial] .metric .v{font:600 30px/1.1 var(--serif);font-variant-numeric:tabular-nums}
+[data-theme=editorial] .metrics{gap:18px}
+[data-theme=editorial] .chartcard{background:none;box-shadow:none;border-radius:0;border-top:1px solid var(--hair);padding:14px 2px 10px}
+[data-theme=editorial] .bars div{border-radius:1px;background:var(--fill)}
+[data-theme=editorial] .bars div.cur{background:var(--accent)}
+[data-theme=editorial] .evcard{background:none;box-shadow:none;border:1px solid var(--hair);border-radius:3px}
+[data-theme=editorial] .evcard .n{font:600 17px var(--serif)}
+[data-theme=editorial] .datebox{background:none;border:1px solid var(--hair);border-radius:3px}
+[data-theme=editorial] .datebox .m{color:var(--accent)}
+[data-theme=editorial] .datebox .d{font-family:var(--serif)}
+[data-theme=editorial] .month{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+[data-theme=editorial] .empty .ic{background:none;border:1px solid var(--hair);border-radius:50%}
+[data-theme=editorial] .searchbox{box-shadow:none;border:1px solid var(--hair);border-radius:3px;background:var(--card)}
+[data-theme=editorial] .searchbox button{border-radius:2px;background:var(--ink);color:var(--bg)}
+[data-theme=editorial] .addbtn{border-radius:2px}
+[data-theme=editorial] .d-title{font:600 27px/1.2 var(--serif)}
+[data-theme=editorial] .d-abs{font-size:16.5px;line-height:1.62}
+[data-theme=editorial] .d-box,[data-theme=editorial] .aubox{border-radius:3px}
+[data-theme=editorial] .d-img{border-radius:3px}
+[data-theme=editorial] .sheet{border-radius:10px 10px 0 0}
+@media (min-width:700px){ [data-theme=editorial] .sheet{border-radius:6px} }
+[data-theme=editorial] .grp{border-radius:4px}
+[data-theme=editorial] .tag{border-radius:2px}
+[data-theme=editorial] .avatar{background:var(--accent)}
+[data-theme=editorial] .side .nav{border-radius:3px}
+[data-theme=editorial] .side .nav.on{background:none;color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+[data-theme=editorial] .side .nav.on svg{color:var(--accent)}
+[data-theme=editorial] .side .nav svg{color:var(--ink2)}
+[data-theme=editorial] .side .nav.on .badge{background:var(--fill);color:var(--ink2)}
+[data-theme=editorial] .brand{font:600 24px var(--serif);letter-spacing:-.01em}
+[data-theme=editorial] .brand img{box-shadow:none;border-radius:5px}
+[data-theme=editorial] .side .topic{border-radius:3px}
+[data-theme=editorial] .round{background:none;border:1px solid var(--hair);color:var(--ink)}
+/* masthead: Today as the day's edition */
+.mast{display:none}
+[data-theme=editorial] .t-classic{display:none}
+[data-theme=editorial] .mast{display:block;margin:2px 0 6px}
+[data-theme=editorial] .hero{display:none}
+.mast .rule{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 0;margin-bottom:18px;font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--ink)}
+.mast .rule b{font:italic 600 22px var(--serif);letter-spacing:-.01em;text-transform:none}
+.mast .hello{font:500 12px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:6px}
+.mast .lead{font:600 30px/1.15 var(--serif);letter-spacing:-.015em;margin:0;max-width:22ch}
+.mast .sub{font-size:13px;color:var(--ink3);margin-top:8px}
+.mast .stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.mast .stats button{border:0;background:none;padding:12px 0 10px;text-align:left;cursor:pointer;color:var(--ink)}
+.mast .stats button+button{border-left:1px solid var(--hair);padding-left:14px}
+.mast .stats b{display:block;font:600 30px/1 var(--serif);font-variant-numeric:tabular-nums}
+.mast .stats span{font:500 11px var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--ink3)}
+.why{font-size:12.5px;color:var(--ink3);margin-top:6px}
+.why b{font-weight:500;color:var(--ink2)}
+.notes textarea{width:100%;min-height:80px;border:1px solid var(--hair);border-radius:4px;background:var(--card);color:var(--ink);font:15px/1.5 var(--serif);padding:10px 12px;resize:vertical;outline:none}
+.notes .tags{margin-top:8px}
+.notes input{border:1px solid var(--hair);border-radius:3px;background:var(--card);padding:6px 10px;font-size:13.5px;outline:none;min-width:0;flex:1}
+.ltags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ltags span{font-size:11px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:2px;padding:0 5px}
 </style>
 </head>
 <body>
@@ -342,7 +462,8 @@ function toast(msg,ms=2600){ const t=$("#toast"); t.textContent=msg; t.classList
 
 /* topic colours: stable per name */
 const HUES=["#4F46E5","#0EA5E9","#10B981","#F59E0B","#EF4444","#EC4899","#8B5CF6","#14B8A6","#F97316","#84CC16","#06B6D4","#D946EF"];
-const colorOf=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return HUES[h%HUES.length] };
+const HUES_ED=["#A23B1E","#3F6B45","#2F5D7C","#A07A1F","#6E4B7E","#7A5C3E","#B5651D","#4F6D6A","#8A4F5C","#55663A","#3E5A8A","#8C6A2F"];
+const colorOf=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; const P=document.documentElement.dataset.theme==="classic"?HUES:HUES_ED; return P[h%P.length] };
 
 /* ---------- local state ---------- */
 const LS={get(k,d){try{const v=localStorage.getItem("lume."+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem("lume."+k,JSON.stringify(v))}catch(_){}}};
@@ -368,7 +489,7 @@ function toggleLib(x){
 let prevVisit=LS.get("lastVisit",0);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
 let view=(location.hash||"#hoje").slice(1);
-const F={lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
+const F={libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
 const isNew=x=>!x.baseline&&!S.read[x.id]&&x.found>prevVisit;
 const unread=x=>!S.read[x.id];
 
@@ -407,7 +528,7 @@ async function load(){
 }
 /* relevance: the same scoring file the daily job uses, so the numbers match. It runs here
    too so that "more like this" / "less like this" change the order at once. */
-let makeScorer=null;
+let makeScorer=null, SCORER=null;
 import("./scripts/score.mjs").then(m=>{ makeScorer=m.makeScorer; rescore(); render() }).catch(()=>{});
 const fbList=k=>(config&&config[k])||[];
 function rescore(){
@@ -416,7 +537,7 @@ function rescore(){
   const pick=k=>fbList(k).map(id=>all.get(id)).filter(Boolean);
   const mine=(D.mine||[]).filter(d=>!fbList("notMine").includes(d.id));
   if(!mine.length&&!fbList("like").length) return;
-  const sc=makeScorer({mine,like:pick("like"),dislike:pick("dislike"),pool:P});
+  const sc=makeScorer({mine,like:pick("like"),dislike:pick("dislike"),pool:P}); SCORER=sc;
   for(const p of P) p.score=sc(p);
 }
 const TOREAD=50; // a paper needs this match to be suggested in "To read" on Today
@@ -456,6 +577,7 @@ const I={
   libOn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4v-16a1 1 0 0 1 1-1z"/></svg>',
   get lista(){ return this.lib },
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
 };
 /* thematic icons for topics, chosen from the words of the topic */
@@ -490,7 +612,7 @@ function row(x){
     <div class="body">
       <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0])):""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span>${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
       <div class="t">${esc(x.title)}</div>
-      <div class="a">${esc(x.authors||"")}</div>${note}
+      <div class="a">${esc(x.authors||"")}</div>${note}${(()=>{const it=view==="lista"&&libItem(x.id); return it&&((it.tags||[]).length||it.note)?`<div class="ltags">${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}${it.note?`<span style="border:0;color:var(--ink3)">✎ ${L("note","nota")}</span>`:""}</div>`:""})()}
     </div>
     <div class="trail">${isNew(x)?'<span class="unread" title="${L("New","Novo")}"></span>':""}${inLib(x.id)?`<span class="star" style="color:var(--accent)">${I.libOn}</span>`:""}${x.self?'<span class="pill">auto</span>':""}</div>
   </div>`;
@@ -533,10 +655,22 @@ function statusLine(){
 function vHoje(){
   const A=feed.author, first=A&&A.name?A.name.split(" ")[0]:"";
   const h=new Date().getHours(), hi=h<5?L("Good evening","Boa noite"):h<12?L("Good morning","Bom dia"):h<18?L("Good afternoon","Boa tarde"):L("Good evening","Boa noite");
-  let o=titleBlock(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi);
+  let o=titleBlock(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi).replace('class="title"','class="title t-classic"');
   if(needsSetup()) return o+`<div class="hero"><div class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</div><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">${L("Get started →","Começar →")}</b></button></div></div>`;
   const n=counts(), tot=n.artigos+n.citacoes+n.eventos;
   const parts=[n.artigos&&L(pl(n.artigos,"new paper","new papers"),pl(n.artigos,"artigo novo","artigos novos")),n.citacoes&&L(pl(n.citacoes,"new citation","new citations"),pl(n.citacoes,"citação nova","citações novas")),n.eventos&&L(pl(n.eventos,"new event","new events"),pl(n.eventos,"evento novo","eventos novos"))].filter(Boolean);
+  // editorial theme: the day's edition (the classic theme shows the hero card below instead)
+  const best=papers().filter(p=>isNew(p)&&(p.score||0)>=TOREAD).length;
+  const words=n=>n<=10?L(["no","one","two","three","four","five","six","seven","eight","nine","ten"],["nenhum","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez"])[n]:String(n);
+  const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  const leadTxt=!tot?L("Nothing new since your last visit.","Nada de novo desde a última visita."):
+    [n.artigos?cap(L(`${words(n.artigos)} new ${n.artigos===1?"paper":"papers"}`,`${n.artigos===1?"um artigo novo":words(n.artigos)+" artigos novos"}`))+(best?L(`, ${words(best)} close to your work`,`, ${best===1?"um":words(best)} próximo${best===1?"":"s"} do teu trabalho`):""):"",
+     n.citacoes?L(`${n.artigos?"you were":"You were"} cited ${n.citacoes===1?"once":words(n.citacoes)+" times"}`,`${n.artigos?"recebeste":"Recebeste"} ${n.citacoes===1?"uma citação":words(n.citacoes)+" citações"}`):"",
+     n.eventos?L(`${words(n.eventos)} new ${n.eventos===1?"event":"events"}`,`${n.eventos===1?"um evento novo":words(n.eventos)+" eventos novos"}`):""].filter(Boolean).join(L("; ","; "))+".";
+  o+=`<div class="mast"><div class="rule"><b>Lume</b><span>${esc(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
+    ${first?`<div class="hello">${esc(hi)}, ${esc(first)}</div>`:""}<p class="lead">${esc(leadTxt)}</p>
+    <div class="sub">${searching?L("Searching for new papers… (1–2 min)","A procurar artigos novos… (1–2 min)"):feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):""}</div>
+    <div class="stats"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
   o+=`<div class="hero"><div class="lead">${tot?parts.join(", ").replace(/, ([^,]*)$/,L(" and $1"," e $1"))+".":L("You're all caught up.","Está tudo em dia.")}</div>
     <div class="sub">${searching?L("Searching for new papers… (1–2 min)","A procurar artigos novos… (1–2 min)"):feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):L("Waiting for the first check","À espera da primeira procura")}</div>
     <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
@@ -609,13 +743,39 @@ function vEventos(){
 }
 let topicsOpen=LS.get("topicsOpen",true);
 /* ---------- reading list ---------- */
+async function exportBib(){
+  const items=LIB.filter(x=>(!F.libtag||(x.tags||[]).includes(F.libtag))); if(!items.length) return;
+  toast(L("Preparing BibTeX…","A preparar o BibTeX…"));
+  const ids=items.map(x=>x.id).filter(id=>/^W\d+$/.test(id)), full=new Map();
+  try{ for(let i=0;i<ids.length;i+=50){ const r=await (await fetch(`https://api.openalex.org/works?filter=openalex:${ids.slice(i,i+50).join("|")}&per-page=50&select=id,doi,title,authorships,publication_year,primary_location,biblio,type`)).json(); for(const w of r.results||[]) full.set(String(w.id).split("/").pop(),w) } }catch(_){}
+  const tex=v=>String(v||"").replace(/[{}]/g,"").replace(/&/g,"\\&").replace(/%/g,"\\%");
+  const used=new Set();
+  const out=items.map(x=>{
+    const w=full.get(x.id)||{}, au=(w.authorships||[]).map(a=>(a.author||{}).display_name).filter(Boolean);
+    const names=au.length?au:String(x.authors||"").replace(/ et al\.$/,"").split(", ").filter(Boolean);
+    const last=n=>n.trim().split(/\s+/).pop();
+    const year=w.publication_year||(x.date||"").slice(0,4);
+    let key=(last(names[0]||"anon")+year+(String(x.title).match(/[A-Za-z]{4,}/)||["x"])[0]).normalize("NFD").replace(/[^\w]/g,"").toLowerCase(), k2=key, i=1; while(used.has(k2)) k2=key+String.fromCharCode(96+(++i)); used.add(k2);
+    const src=((w.primary_location||{}).source||{}).display_name||x.venue, b=w.biblio||{}, pre=(w.type||x.type)==="preprint";
+    const f=[["title",`{${tex(w.title||x.title)}}`],["author",`{${names.map(n=>{const p=n.trim().split(/\s+/);return p.length>1?tex(p.pop())+", "+tex(p.join(" ")):tex(n)}).join(" and ")}}`],[pre?"howpublished":"journal",`{${tex(src)}}`],["year",`{${year}}`],["volume",`{${b.volume||""}}`],["number",`{${b.issue||""}}`],["pages",`{${[b.first_page,b.last_page].filter(Boolean).join("--")}}`],["doi",`{${x.doi||String(w.doi||"").replace(/^https?:\/\/doi\.org\//,"")}}`],["note",`{${tex((libItem(x.id)||{}).note||"").replace(/\n+/g," ")}}`],["keywords",`{${tex(((libItem(x.id)||{}).tags||[]).join(", "))}}`]].filter(([,v])=>v!=="{}");
+    return `@${pre?"misc":"article"}{${k2},\n${f.map(([k,v])=>`  ${k} = ${v}`).join(",\n")}\n}`;
+  }).join("\n\n")+"\n";
+  const file=new File([out],"lume-reading-list.bib",{type:"application/x-bibtex"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:"Lume reading list"}); return }catch(_){} }
+  const url=URL.createObjectURL(file), l=document.createElement("a"); l.href=url; l.download=file.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast(L(`${items.length} references exported`,`${items.length} referências exportadas`));
+}
 let libQuery="", libBusy=false;
 function vLista(){
   let o=titleBlock(L("Papers to read later","Artigos para ler mais tarde"),L("Reading list","Para ler"));
   o+=`<div class="searchbox">${I.search.replace("<svg",'<svg style="width:18px;height:18px;color:var(--ink3);flex:none"')}<input id="libq" placeholder="${L("Find any paper: title, DOI or words","Procurar qualquer artigo: título, DOI ou palavras")}" value="${esc(libQuery)}" enterkeyhint="search" autocomplete="off"><button data-a="libsearch">${libBusy?'<span class="spinner"></span>':L("Search","Procurar")}</button></div>`;
   if(FOUND.length) o+=`<h2 class="sec" style="margin-top:6px"><span>${L("Results","Resultados")}</span><button data-a="libclear">${L("Clear","Limpar")}</button></h2><div class="list">${FOUND.map(w=>`<div class="row" data-id="${esc(w.id)}"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.date&&w.date.slice(0,4)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div></div><div class="trail"><button class="addbtn ${inLib(w.id)?"on":""}" data-a="libadd" data-lid="${esc(w.id)}">${inLib(w.id)?L("Added","Adicionado"):"+ "+L("Add","Adicionar")}</button></div></div>`).join("")}</div><p class="status">${L("From OpenAlex (Crossref, PubMed, arXiv, bioRxiv, ChemRxiv and more)","Do OpenAlex (Crossref, PubMed, arXiv, bioRxiv, ChemRxiv e outros)")}</p>`;
   o+=`<div style="height:8px"></div>`+seg("lista",[["porler",L("To read","Por ler")+(LIB.filter(x=>!x.done).length?` (${LIB.filter(x=>!x.done).length})`:"")],["lidos",L("Read","Lidos")]]);
-  const items=LIB.filter(x=>F.lista==="lidos"?x.done:!x.done);
+  const tagsAll=[...new Set(LIB.flatMap(x=>x.tags||[]))].sort();
+  if(F.libtag&&!tagsAll.includes(F.libtag)) F.libtag="";
+  if(tagsAll.length) o+=`<div class="chips">${tagsAll.map(t=>`<button class="chip ${F.libtag===t?"on":""}" data-a="libtag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+  const items=LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&(!F.libtag||(x.tags||[]).includes(F.libtag)));
+  if(LIB.length) o+=`<div class="tools"><button class="link" data-a="bibtex">${L("Export BibTeX","Exportar BibTeX")}</button></div>`;
   if(!items.length) return o+(F.lista==="lidos"?empty(I.check,L("Nothing read yet","Ainda nada lido"),L("Papers you mark as read move here.","Os artigos que marcas como lidos passam para aqui.")):empty(I.lib,L("Your list is empty","A lista está vazia"),L("Tap Read later on any paper, or search above to add one.","Toca em Ler depois num artigo, ou procura acima para adicionar.")));
   return o+list(items);
 }
@@ -680,20 +840,41 @@ function detailHTML(x){
     <div class="d-auth">${authorsHTML(x)}</div>${authorBox(x)}
     <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
     ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
+    ${SCORER&&(k==="paper"||k==="saved")&&SCORER.why?(()=>{const w=SCORER.why({...x,abs:abs}); return w.length?`<div class="why">${L("Close to your work because of","Próximo do teu trabalho por")}: <b>${esc(w.join(" · "))}</b></div>`:""})():""}
     ${k==="paper"||k==="saved"?`<div class="fb"><button class="${liked?"on":""}" data-a="like">${I.up}${L("More like this","Mais assim")}</button><button class="neg ${disliked?"on":""}" data-a="dislike">${I.down}${L("Less like this","Menos assim")}</button></div>`:""}
     ${(x.follow||[]).length?`<div class="d-box"><small>${L("From someone you follow","De quem segues")}</small>${esc(x.follow.join(", "))}</div>`:""}
     ${k==="cite"&&(x.cited||[]).length?`<div class="d-box"><small>${x.cited.length>1?L("Cites your papers","Cita os teus artigos"):L("Cites your paper","Cita o teu artigo")}</small>${x.cited.map(c=>esc(c.title)).join("<br>")}</div>`:""}
-    <div class="d-actions">${link?`<a class="btn primary wide" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}
+    <div class="d-actions">${link?`<a class="btn primary ${pdfOf(x)?"":"wide"}" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}${pdfOf(x)?`<a class="btn ${link?"":"wide"}" href="${esc(pdfOf(x))}" target="_blank" rel="noopener" data-a="read">${I.pdf}PDF</a>`:""}
       <button class="btn" data-a="save">${inLib(x.id)?I.libOn+L("In reading list","Na lista"):I.lib+L("Read later","Ler depois")}</button>
       ${inLib(x.id)&&!byFeed(x.id)?`<button class="btn" data-a="libdone">${I.check}${x.done?L("Mark unread","Marcar por ler"):L("Mark as read","Marcar como lido")}</button>`:`<button class="btn" data-a="hide">${I.archive}${S.hidden[x.id]?L("Restore","Repor"):L("Archive","Arquivar")}</button>`}
       ${LS.get("zotero",null)?`<button class="btn" data-a="zotero">${I.zotero}Zotero</button>`:""}
       ${x.doi?`<button class="btn ${LS.get("zotero",null)?"":"wide"}" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}
       ${x.type==="preprint"?`<button class="btn wide" data-a="watch">${I.bell}${(config.watch||[]).includes(x.id)?L("Watching for the journal version","À espera da versão publicada"):L("Alert me when it's published","Avisar quando for publicado")}</button>`:""}
       ${k==="mine"?`<button class="btn wide" data-a="notmine">${I.close}${L("Not my paper","Não é meu")}</button>`:""}</div>
+    ${inLib(x.id)?notesHTML(x.id):""}
     ${canCite?`<div class="seg" style="margin-top:22px"><button class="${tab==="abs"?"on":""}" data-a="dtab" data-tab="abs">${L("Abstract","Resumo")}</button><button class="${tab==="cites"?"on":""}" data-a="dtab" data-tab="cites">${L("Cited by","Citado por")}${x.cites?` (${fmtN(x.cites)})`:""}</button></div>`:""}
     ${tab==="cites"&&canCite?citedByHTML(x):abs?`<p class="d-abs">${esc(abs)}${abs.length>=900?"…":""}</p>`:ABS[x.id]&&ABS[x.id].busy?`<p class="d-abs none">${L("Loading the abstract…","A carregar o resumo…")}</p>`:`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`}`;
 }
-const DTAB={}, ABS={}, AUTH={};
+const DTAB={}, ABS={}, AUTH={}, PDF={};
+/* free full text: the open-access copy OpenAlex knows about (from Unpaywall's data) */
+function pdfOf(x){
+  if(x.pdf) return x.pdf;
+  if(PDF[x.id]===undefined&&/^W\d+$/.test(x.id)&&x.pdf===undefined){ PDF[x.id]=""; fetch(`https://api.openalex.org/works/${x.id}?select=best_oa_location,open_access`).then(r=>r.json()).then(w=>{ const u=(w.best_oa_location&&(w.best_oa_location.pdf_url||w.best_oa_location.landing_page_url))||(w.open_access&&w.open_access.oa_url)||""; if(u){ PDF[x.id]=u; refreshDetail(x.id) } }).catch(()=>{}) }
+  return PDF[x.id]||"";
+}
+/* notes and tags on papers in the reading list (saved with the list) */
+function notesHTML(id){
+  const it=LIB.find(y=>y.id===id)||{};
+  return `<div class="notes" style="margin-top:22px"><h2 class="sec" style="margin-top:0"><span>${L("Your notes","As tuas notas")}</span></h2>
+    <textarea id="note" data-id="${esc(id)}" placeholder="${L("Write what matters about this paper…","Escreve o que importa neste artigo…")}" style="margin-top:10px">${esc(it.note||"")}</textarea>
+    <div class="tags">${(it.tags||[]).map(t=>`<button class="tag mine" data-a="untag" data-tag="${esc(t)}">${esc(t)} <span class="x">×</span></button>`).join("")}</div>
+    <div class="addrow" style="margin-top:8px"><input id="newtag" placeholder="${L("Add a tag (e.g. thesis, methods)","Adicionar etiqueta (ex.: tese, métodos)")}" enterkeyhint="done" autocomplete="off"><button data-a="addtag">${L("Add","Adicionar")}</button></div></div>`;
+}
+function libItem(id){ return LIB.find(y=>y.id===id) }
+function addTag(id){ const it=libItem(id), v=(($("#newtag")||{}).value||"").trim(); if(!it||!v) return; it.tags=[...new Set([...(it.tags||[]),v])]; saveLib("Tag a paper"); refreshDetail(id); render() }
+let noteTimer=null;
+document.addEventListener("input",e=>{ if(e.target.id!=="note") return; const it=libItem(e.target.dataset.id); if(!it) return; it.note=e.target.value; LS.set("library",LIB); clearTimeout(noteTimer); noteTimer=setTimeout(()=>saveLib("Note on a paper"),1500) });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="newtag"){ e.preventDefault(); addTag(selected||$("#sheet").dataset.id) } });
 /* authors of a paper with their OpenAlex ids, to show them all and to follow one */
 async function loadAuthors(id){
   if(AUTH[id]&&(AUTH[id].busy||AUTH[id].people)) return AUTH[id];
@@ -797,6 +978,10 @@ document.addEventListener("click",e=>{
   if(a==="authless"){ const id=selected||$("#sheet").dataset.id; AUTH[id].all=false; return refreshDetail(id) }
   if(a==="author"){ const id=selected||$("#sheet").dataset.id, A=AUTH[id]=AUTH[id]||{}; A.sel=A.sel===t.dataset.name?"":t.dataset.name; refreshDetail(id); if(A.sel) loadAuthors(id); return }
   if(a==="followauthor") return followAuthor(t.dataset.aid,t.dataset.name);
+  if(a==="addtag") return addTag(selected||$("#sheet").dataset.id);
+  if(a==="untag"){ const id=selected||$("#sheet").dataset.id, it=libItem(id); if(it){ it.tags=(it.tags||[]).filter(x=>x!==t.dataset.tag); saveLib("Untag a paper"); refreshDetail(id); render() } return }
+  if(a==="libtag"){ F.libtag=F.libtag===t.dataset.tag?"":t.dataset.tag; return render() }
+  if(a==="bibtex") return exportBib();
   if(a==="dtab"){ const id=selected||$("#sheet").dataset.id; DTAB[id]=t.dataset.tab; return refreshDetail(id) }
   if(a==="gocites"){ F.citacoes="quem"; return go("citacoes") }
   if(a==="foldtopics"){ topicsOpen=!topicsOpen; LS.set("topicsOpen",topicsOpen); return render() }
@@ -1014,6 +1199,8 @@ function renderSettings(){
   $("#sheet").innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Settings","Definições")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
   <div class="grp-label">${L("Language","Idioma")}</div>
   <div class="grp"><div class="item"><div class="seg" style="margin:0"><button data-lang="en" class="${LANG==="en"?"on":""}">English</button><button data-lang="pt" class="${LANG==="pt"?"on":""}">Português</button></div></div></div>
+  <div class="grp-label">${L("Theme","Tema")}</div>
+  <div class="grp"><div class="item"><div class="seg" style="margin:0"><button data-theme-set="editorial" class="${document.documentElement.dataset.theme!=="classic"?"on":""}">${L("Editorial","Editorial")}</button><button data-theme-set="classic" class="${document.documentElement.dataset.theme==="classic"?"on":""}">${L("Classic","Clássico")}</button></div></div></div>
   <div class="grp-label">${L("Profile","Perfil")}</div>
   <div class="grp">${who?`<div class="item who"><div class="avatar">${esc((who.name||"?")[0])}</div><div><b>${esc(who.name)}</b><div style="font-size:13px;color:var(--ink2)">${esc(who.inst||"")}</div></div></div>`:""}
     <div class="item"><div class="lbl">ORCID</div><div class="addrow"><input class="field" id="orcid" value="${esc(draft.orcid||"")}" placeholder="0000-0000-0000-0000" autocomplete="off"><button data-a2="suggest">${suggBusy?'<span class="spinner"></span>':L("Analyse","Analisar")}</button></div></div></div>
@@ -1085,6 +1272,7 @@ $("#sheet").addEventListener("click",e=>{
   if(t.dataset.add){ const k=t.dataset.add, v=$("#add-"+k).value.trim(); if(v&&!draft[k].includes(v)) draft[k].push(v); renderSettings(); return $("#add-"+k).focus() }
   if(t.dataset.follow){ const r=followRes[+t.dataset.follow]; draft.follow=[...(draft.follow||[]).filter(f=>f.id!==r.id),{id:r.id,name:r.name}]; followRes=[]; return renderSettings() }
   if(t.dataset.unfollow){ draft.follow.splice(+t.dataset.unfollow,1); return renderSettings() }
+  if(t.dataset.themeSet){ document.documentElement.dataset.theme=t.dataset.themeSet; LS.set("theme",t.dataset.themeSet); renderSettings(); return render() }
   if(t.dataset.lang){ LS.set("lang",t.dataset.lang); draft.lang=t.dataset.lang; if(token()&&repo()) putFile("config.json",JSON.stringify({...config,lang:t.dataset.lang},null,2)+"\n","Language: "+t.dataset.lang).catch(()=>{}); return location.reload() }
   const a=t.dataset.a2;
   if(a==="suggest") return loadSuggestions();
