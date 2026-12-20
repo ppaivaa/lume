@@ -59,3 +59,19 @@ test("small helpers", () => {
   assert.equal(invAbs({ hello: [0], world: [1] }), "hello world");
   assert.equal(hIndex([10, 8, 5, 4, 3]), 4);
 });
+
+import { buildProfile, relevance, parseConfident, digest } from "./lib.mjs";
+test("relevance ranks matching papers higher", () => {
+  const prof = buildProfile({ keywords: [{ name: "PETase", count: 5 }, { name: "QM/MM", count: 3 }], topics: [{ id: "T1", count: 4 }], phrases: ["enzyme engineering"] });
+  const good = relevance({ title: "QM/MM study of PETase", keywords: [{ display_name: "PETase", score: 0.9 }], topics: [{ id: "https://openalex.org/T1", score: 0.9 }] }, prof);
+  const bad = relevance({ title: "Bird migration", keywords: [{ display_name: "birds", score: 0.9 }], topics: [] }, prof);
+  assert.ok(good > 70 && bad === 0, `${good} ${bad}`);
+});
+test("parses ConfIDent results", () => {
+  const ev = parseConfident({ query: { results: { "Event:abc-123": { fullurl: "u", printouts: { Title: ["Big Chem 2027"], Acronym: [], "Start Date": [{ raw: "1/2027/7/4" }], "End Date": [{ raw: "1/2027/7/9" }], City: ["Lisbon"], Country: [{ fulltext: "Country:PT" }], "Official Website": ["https://x"] } } } } }, "field");
+  assert.equal(ev[0].start, "2027-07-04"); assert.equal(ev[0].where, "Lisbon, PT"); assert.equal(ev[0].source, "confident");
+});
+test("weekly digest", () => {
+  assert.equal(digest({}, "en"), null);
+  assert.equal(digest({ papers: [{ title: "A" }, { title: "B" }], citations: [{ title: "C" }] }, "en").title, "Your week: 2 papers, 1 citation");
+});

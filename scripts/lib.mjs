@@ -170,3 +170,80 @@ export async function encryptSubscription(sub, publicJwk) {
   const enc = u => Buffer.from(new Uint8Array(u)).toString("base64");
   return { v: 1, key: enc(wrapped), iv: enc(iv), data: enc(data) };
 }
+
+// ---- relevance -------------------------------------------------------------------
+// A profile is built from the person's own papers (OpenAlex keywords and topics, with
+// how often each appears) and the topics they typed. A paper scores higher when it shares
+// keywords and topics with that profile, or mentions the person's phrases in its title
+// or abstract. The result is 0-100.
+export function buildProfile({ keywords = [], topics = [], phrases = [] }) {
+  const maxK = Math.max(1, ...keywords.map(k => k.count)), maxT = Math.max(1, ...topics.map(t => t.count));
+  return {
+    kw: new Map(keywords.map(k => [k.name.toLowerCase(), k.count / maxK])),
+    topics: new Map(topics.map(t => [t.id, t.count / maxT])),
+    phrases: [...new Set([...phrases, ...keywords.slice(0, 40).map(k => k.name)].map(p => p.toLowerCase().trim()).filter(p => p.length > 2))],
+  };
+}
+export function relevance(w, prof) {
+  if (!prof) return null;
+  let k = 0, t = 0, x = 0;
+  for (const kw of w.keywords || []) k += (prof.kw.get(String(kw.display_name || kw.name || "").toLowerCase()) || 0) * (kw.score || 0.5);
+  for (const tp of w.topics || []) t += (prof.topics.get(shortId(tp.id)) || 0) * (tp.score || 0.5);
+  const text = ((w.title || "") + " " + (w.abs || "")).toLowerCase();
+  for (const p of prof.phrases) if (text.includes(p)) x += 1;
+  const raw = 1.2 * k + 1.0 * t + 0.35 * x;
+  return Math.round(100 * (1 - Math.exp(-raw)));
+}
+
+// ---- ConfIDent (TIB) -------------------------------------------------------------
+const smwDate = v => {
+  const raw = v && (v.raw || v);
+  const m = String(raw || "").match(/^\d+\/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : "";
+};
+export function parseConfident(json, keyword) {
+  const res = json && json.query && json.query.results;
+  if (!res || Array.isArray(res)) return [];
+  return Object.entries(res).map(([page, v]) => {
+    const p = v.printouts || {}, first = k => (p[k] || [])[0];
+    const country = String((first("Country") || {}).fulltext || first("Country") || "").replace(/^Country:/, "");
+    const city = first("City") || "";
+    const title = String(first("Title") || v.displaytitle || page).replace(/^"|"$/g, "");
+    return {
+      id: "cf-" + page.split(":").pop().slice(0, 12),
+      acronym: String(first("Acronym") || title).slice(0, 80),
+      name: title,
+      start: smwDate(first("Start Date")), end: smwDate(first("End Date")),
+      where: [city, country].filter(Boolean).join(", "),
+      deadline: smwDate(first("Submission Deadline")) || smwDate(first("Paper Deadline")),
+      url: first("Official Website") || v.fullurl,
+      source: "confident",
+      keywords: [keyword],
+    };
+  });
+}
+
+// ---- weekly digest ---------------------------------------------------------------
+export function digest(pending, lang = "en") {
+  const n = k => (pending[k] || []).length;
+  if (!n("papers") && !n("citations") && !n("events") && !n("published")) return null;
+  const pt = lang === "pt";
+  const parts = [
+    n("papers") && (pt ? plural(n("papers"), "artigo", "artigos") : plural(n("papers"), "paper", "papers")),
+    n("citations") && (pt ? plural(n("citations"), "citação", "citações") : plural(n("citations"), "citation", "citations")),
+    n("events") && (pt ? plural(n("events"), "evento", "eventos") : plural(n("events"), "event", "events")),
+    n("published") && (pt ? plural(n("published"), "preprint publicado", "preprints publicados") : plural(n("published"), "preprint published", "preprints published")),
+  ].filter(Boolean);
+  const top = [...(pending.published || []), ...(pending.citations || []), ...(pending.papers || [])].slice(0, 3).map(x => "• " + x.title);
+  return { title: (pt ? "A tua semana: " : "Your week: ") + parts.join(", "), body: top.join("\n"), tag: "digest", url: "./#hoje" };
+}
+export function publishedNote(list, lang = "en") {
+  if (!list.length) return null;
+  const pt = lang === "pt", f = list[0];
+  return {
+    title: list.length === 1 ? (pt ? "Um preprint foi publicado" : "A preprint was published") : (pt ? `${list.length} preprints foram publicados` : `${list.length} preprints were published`),
+    body: list.length === 1 ? `«${f.title}»${f.venue ? (pt ? " em " : " in ") + f.venue : ""}` : list.slice(0, 3).map(x => "• " + x.title).join("\n"),
+    tag: "published", url: "./#artigos",
+  };
+}
+export const normTitle = s => String(s || "").toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, " ").trim();

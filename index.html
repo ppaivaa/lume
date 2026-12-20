@@ -138,6 +138,16 @@ h2.sec button{border:0;background:none;color:var(--accent);font-size:14px;font-w
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--ink2);white-space:nowrap}
 .pill.accent{background:var(--accent-soft);color:var(--accent)}
 .pill.green{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.match{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.match i{display:block;width:26px;height:4px;border-radius:2px;background:var(--fill);overflow:hidden}
+.match i b{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.pubbox{display:flex;gap:12px;align-items:center;padding:13px 16px}
+.pubbox .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green);flex:none}
+.pubbox .ic svg{width:18px;height:18px}
+.results{margin-top:8px}
+.results button{display:block;width:100%;text-align:left;border:0;background:var(--fill);border-radius:10px;padding:8px 10px;margin-top:6px;cursor:pointer}
+.results small{display:block;color:var(--ink3);font-size:12px}
+select.field{border:0;background:none;font-size:15px;color:var(--accent);font-weight:600;outline:none;text-align:right}
 .pill.warm{background:color-mix(in srgb,var(--warm) 15%,transparent);color:var(--warm)}
 .swipe-bg{position:absolute;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:13px;font-weight:700;color:#fff;pointer-events:none}
 .datebox{flex:none;width:48px;height:54px;border-radius:12px;background:var(--fill);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
@@ -297,7 +307,7 @@ const saveS=()=>LS.set("state",S);
 const prevVisit=LS.get("lastVisit",0);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
 let view=(location.hash||"#hoje").slice(1);
-const F={artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos"};
+const F={artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
 const isNew=x=>!x.baseline&&!S.read[x.id]&&x.found>prevVisit;
 const unread=x=>!S.read[x.id];
 
@@ -325,7 +335,9 @@ async function load(){
   render();
   if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
 }
-const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found);
+const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
+const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
+const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
 const cites=()=>(feed.citations||[]).filter(c=>!S.hidden[c.id]).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 const events=()=>(feed.events||[]).filter(e=>!S.hidden[e.id]&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
 const byId=id=>[...(feed.papers||[]),...(feed.citations||[]),...(feed.events||[])].find(x=>x.id===id);
@@ -345,10 +357,13 @@ const I={
   archive:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>',
+  zotero:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12L6 19h12"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
 };
 const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")]];
-const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM"};
+const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent"};
 
 /* ---------- pieces ---------- */
 const linkOf=x=>x.doi?"https://doi.org/"+x.doi:(x.url||(x.id&&/^W\d+$/.test(x.id)?"https://openalex.org/"+x.id:""));
@@ -360,7 +375,7 @@ function row(x){
   return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}">
     <span class="lead-dot" style="background:${unread(x)?c:"transparent"}"></span>
     <div class="body">
-      <div class="meta">${k==="paper"&&(x.topics||[])[0]?`<span class="dot" style="background:${colorOf(x.topics[0])}"></span>`:""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span></div>
+      <div class="meta">${k==="paper"&&(x.topics||[])[0]?`<span class="dot" style="background:${colorOf(x.topics[0])}"></span>`:""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span>${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
       <div class="t">${esc(x.title)}</div>
       <div class="a">${esc(x.authors||"")}</div>${note}
     </div>
@@ -419,6 +434,8 @@ function vHoje(){
   if(toRead.length) o+=`<h2 class="sec">${L("To read","Para ler")}<button data-go="artigos">${L("See all","Ver todos")}</button></h2>`+list(toRead);
   const lc=cites().filter(c=>!c.self).slice(0,3);
   if(lc.length) o+=`<h2 class="sec">${L("Cited you","Citaram-te")}<button data-go="citacoes">${L("See all","Ver todas")}</button></h2>`+list(lc);
+  const pub=(feed.watch||[]).filter(w=>w.done&&daysTo(w.done)>=-30);
+  if(pub.length) o+=`<h2 class="sec">${L("Preprints now published","Preprints já publicados")}</h2><div class="list">${pub.map(w=>`<a class="row pubbox" ${w.doi?`href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener"`:""}><span class="ic">${I.check}</span><div class="body"><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${L("Published in","Publicado em")} ${esc(w.venue||"")}${w.mine?"":` · ${L("watched","seguido")}`}</div></div></a>`).join("")}</div>`;
   const sv=[...papers(),...cites(),...events()].filter(x=>S.saved[x.id]).slice(0,5);
   if(sv.length) o+=`<h2 class="sec">${L("Saved","Guardados")}</h2>`+list(sv);
   return o+statusLine();
@@ -429,13 +446,13 @@ function vArtigos(){
   let P=papers();
   const topics=[...topicCounts().keys()];
   if(F.topic&&!topics.includes(F.topic)) F.topic="";
-  if(F.artigos==="porler") P=P.filter(unread);
+  if(F.artigos==="porler") P=P.filter(p=>unread(p)||readNow.has(p.id));
   if(F.artigos==="guardados") P=P.filter(p=>S.saved[p.id]);
   if(F.topic) P=P.filter(p=>(p.topics||[]).includes(F.topic));
   let o=titleBlock(F.topic||L("In your topics","Nos teus temas"),L("Papers","Artigos"))+seg("artigos",[["porler",L("To read","Por ler")],["todos",L("All","Todos")],["guardados",L("Saved","Guardados")]]);
   if(topics.length>1) o+=`<div class="chips topics"><button class="chip ${!F.topic?"on":""}" data-topic="">${L("All","Todos")}</button>${topics.map(t=>`<button class="chip ${F.topic===t?"on":""}" data-topic="${esc(t)}"><span class="dot" style="background:${colorOf(t)}"></span>${esc(t)}</button>`).join("")}</div>`;
   if(!P.length) return o+(needsSetup()?empty(I.artigos,L("No topics yet","Sem temas ainda"),L("Choose your topics to get started.","Escolhe os teus temas para começar."),`<button class="btn primary" data-a="settings">${L("Choose topics","Escolher temas")}</button>`):F.artigos==="porler"?empty(I.hoje,L("All read","Leste tudo"),L("New papers arrive here every morning.","Os artigos novos chegam aqui todas as manhãs.")):F.artigos==="guardados"?empty(I.starO,L("Nothing saved","Nada guardado"),L("Save a paper to find it here.","Guarda um artigo para o encontrares aqui.")):empty(I.artigos,L("No papers","Sem artigos"),L("There are no papers to show yet.","Ainda não há artigos para mostrar.")));
-  if(F.artigos==="porler"&&P.length>3) o+=`<div class="tools"><button class="link" data-a="readall">${L("Mark all as read","Marcar tudo como lido")}</button></div>`;
+  o+=`<div class="tools" style="justify-content:space-between"><button class="link" data-a="sort">${F.sort==="relevance"?L("Sorted by relevance","Por relevância"):L("Sorted by date","Por data")} ⇅</button>${F.artigos==="porler"&&P.length>3?`<button class="link" data-a="readall">${L("Mark all as read","Marcar tudo como lido")}</button>`:""}</div>`;
   return o+list(P.slice(0,200))+statusLine();
 }
 function vCitacoes(){
@@ -509,17 +526,22 @@ function detailHTML(x){
     <h2 class="d-title">${esc(x.title)}</h2>
     <div class="d-auth">${esc(x.authors||"")}</div>
     <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
+    ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
+    ${(x.follow||[]).length?`<div class="d-box"><small>${L("From someone you follow","De quem segues")}</small>${esc(x.follow.join(", "))}</div>`:""}
     ${k==="cite"&&(x.cited||[]).length?`<div class="d-box"><small>${x.cited.length>1?L("Cites your papers","Cita os teus artigos"):L("Cites your paper","Cita o teu artigo")}</small>${x.cited.map(c=>esc(c.title)).join("<br>")}</div>`:""}
     ${x.abs?`<p class="d-abs">${esc(x.abs)}${x.abs.length>=900?"…":""}</p>`:k==="paper"?`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`:""}
     <div class="d-actions">${link?`<a class="btn primary wide" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}
       <button class="btn" data-a="save">${S.saved[x.id]?I.star+L("Saved","Guardado"):I.starO+L("Save","Guardar")}</button>
       <button class="btn" data-a="hide">${I.archive}${L("Archive","Arquivar")}</button>
-      ${x.doi?`<button class="btn wide" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}</div>`;
+      ${LS.get("zotero",null)?`<button class="btn" data-a="zotero">${I.zotero}Zotero</button>`:""}
+      ${x.doi?`<button class="btn ${LS.get("zotero",null)?"":"wide"}" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}
+      ${x.type==="preprint"?`<button class="btn wide" data-a="watch">${I.bell}${(config.watch||[]).includes(x.id)?L("Watching for the journal version","À espera da versão publicada"):L("Alert me when it's published","Avisar quando for publicado")}</button>`:""}</div>`;
 }
 function renderPane(){ const x=selected&&byId(selected); $("#pane").innerHTML=x?`<div class="inner">${detailHTML(x)}</div>`:`<div class="placeholder">${L("Pick a paper or event to read it here.","Escolhe um artigo ou evento para o ler aqui.")}</div>` }
 function sheetDetail(id){ const sh=$("#sheet"); sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><span></span><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>${detailHTML(byId(id))}` }
+const readNow=new Set(); // read during this visit: stay in "To read" until the next visit
 function openDetail(id){
-  selected=id; S.read[id]=1; saveS();
+  selected=id; if(!S.read[id]) readNow.add(id); S.read[id]=1; saveS();
   if(wide()){ render(); return }
   const sh=$("#sheet"); sh.className="sheet card-bg"; sh.dataset.mode="detail"; sh.dataset.id=id;
   sheetDetail(id); openSheet(); render();
@@ -532,6 +554,8 @@ function act(a,id){
   const x=byId(id); if(!x) return;
   if(a==="read"){ S.read[id]=1; saveS(); return }
   if(a==="ics") return downloadIcs(x);
+  if(a==="zotero") return sendToZotero(x);
+  if(a==="watch") return watchPreprint(x);
   if(a==="copy"){ navigator.clipboard&&navigator.clipboard.writeText(x.doi).then(()=>toast(L("DOI copied","DOI copiado"))); return }
   if(a==="save"){ S.saved[id]?delete S.saved[id]:S.saved[id]=1; S.read[id]=1; saveS(); toast(S.saved[id]?L("Saved","Guardado"):L("Removed from saved","Removido dos guardados")) }
   if(a==="hide"){ S.hidden[id]=1; delete S.saved[id]; saveS(); toast(L("Archived","Arquivado")); if(selected===id){ selected=null; if($("#sheet").classList.contains("on")) return closeSheet() } }
@@ -550,6 +574,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.sideTopic!==undefined){ F.topic=F.topic===t.dataset.sideTopic&&view==="artigos"?"":t.dataset.sideTopic; F.artigos="todos"; return go("artigos") }
   const a=t.dataset.a;
   if(a==="settings") return openSettings();
+  if(a==="sort"){ F.sort=F.sort==="relevance"?"date":"relevance"; LS.set("sort",F.sort); return render() }
   if(a==="readall"){ papers().forEach(p=>S.read[p.id]=1); saveS(); render(); return toast(L("All marked as read","Tudo marcado como lido")) }
   if(a) return act(a,selected||$("#sheet").dataset.id);
   if(t.dataset.id) return openDetail(t.dataset.id);
@@ -590,8 +615,49 @@ function downloadIcs(ev){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
+/* ---------- Zotero ---------- */
+async function sendToZotero(x){
+  const z=LS.get("zotero",null); if(!z||!z.user||!z.key) return toast(L("Add your Zotero details in Settings","Indica os dados do Zotero nas Definições"),3500);
+  toast(L("Sending to Zotero…","A enviar para o Zotero…"));
+  try{
+    const w=await (await fetch(`https://api.openalex.org/works/${x.id}?select=title,authorships,publication_date,primary_location,doi,biblio,type,abstract_inverted_index`)).json();
+    const abs=(()=>{const inv=w.abstract_inverted_index; if(!inv) return ""; const a=[]; for(const [k,v] of Object.entries(inv)) for(const i of v) a[i]=k; return a.filter(Boolean).join(" ")})();
+    const src=(w.primary_location&&w.primary_location.source)||{};
+    const item={itemType:w.type==="preprint"?"preprint":"journalArticle",title:w.title||x.title,
+      creators:(w.authorships||[]).map(a=>{const n=(a.author&&a.author.display_name)||""; const i=n.lastIndexOf(" "); return i>0?{creatorType:"author",firstName:n.slice(0,i),lastName:n.slice(i+1)}:{creatorType:"author",name:n}}),
+      date:w.publication_date||"",DOI:(w.doi||"").replace(/^https?:\/\/doi\.org\//,""),url:w.doi||"",abstractNote:abs,
+      tags:[{tag:"Lume"}],collections:z.collection?[z.collection]:[]};
+    if(item.itemType==="journalArticle"){ item.publicationTitle=src.display_name||""; Object.assign(item,{volume:(w.biblio||{}).volume||"",issue:(w.biblio||{}).issue||"",pages:[(w.biblio||{}).first_page,(w.biblio||{}).last_page].filter(Boolean).join("-")}) }
+    else item.repository=src.display_name||"";
+    const r=await fetch(`https://api.zotero.org/users/${encodeURIComponent(z.user)}/items`,{method:"POST",headers:{"Zotero-API-Key":z.key,"Zotero-API-Version":"3","Content-Type":"application/json"},body:JSON.stringify([item])});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||(j.failed&&Object.keys(j.failed).length)) throw new Error(r.status===403?L("the key cannot write to this library","a chave não pode escrever nesta biblioteca"):(j.failed&&Object.values(j.failed)[0].message)||("HTTP "+r.status));
+    S.saved[x.id]=1; saveS(); toast(L("Added to Zotero","Adicionado ao Zotero"));
+  }catch(e){ toast(L("Zotero: ","Zotero: ")+e.message,5000) }
+}
+/* ---------- preprint watch ---------- */
+async function watchPreprint(x){
+  if(needToken()) return;
+  const cfg={...config}; cfg.watch=[...new Set([...(cfg.watch||[])])];
+  const i=cfg.watch.indexOf(x.id); i>=0?cfg.watch.splice(i,1):cfg.watch.push(x.id);
+  try{ await putFile("config.json",JSON.stringify(cfg,null,2)+"\n",i>=0?"Stop watching a preprint":"Watch a preprint"); config=cfg; LS.set("config",config); toast(i>=0?L("No longer watching","Deixaste de seguir"):L("You'll get an alert when it's published","Vais receber um aviso quando for publicado"),3500); if($("#sheet").dataset.mode==="detail") sheetDetail(x.id); else render() }
+  catch(e){ toast(L("Couldn't save: ","Não foi possível guardar: ")+e.message,5000) }
+}
+
 /* ---------- settings ---------- */
-let draft=null, sugg=null, suggFor="", suggBusy=false;
+let draft=null, sugg=null, suggFor="", suggBusy=false, followRes=[], followBusy=false;
+async function followSearch(){
+  const q=($("#followq")||{}).value; if(!q||!q.trim()) return;
+  followBusy=true; renderSettings();
+  try{
+    const g=async t=>((await (await fetch(`https://api.openalex.org/autocomplete/${t}?q=${encodeURIComponent(q.trim())}`)).json()).results||[]).slice(0,5);
+    const [a,i]=await Promise.all([g("authors"),g("institutions")]);
+    followRes=[...a,...i].map(r=>({id:String(r.id).split("/").pop(),name:r.display_name,hint:[r.hint,r.works_count?`${fmtN(r.works_count)} ${L("works","trabalhos")}`:""].filter(Boolean).join(" · ")}));
+    if(!followRes.length) toast(L("Nothing found","Nada encontrado"));
+  }catch(e){ toast(e.message) }
+  followBusy=false; renderSettings();
+  const f=$("#followq"); if(f) f.value=q;
+}
 const normOrcid=s=>{const m=String(s||"").match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dXx])/);return m?m[1].toUpperCase():""};
 function openSettings(){
   draft=JSON.parse(JSON.stringify(config||{})); draft.topics||=[]; draft.conferenceKeywords||=[];
@@ -629,7 +695,7 @@ function renderSettings(){
   const id=normOrcid(draft.orcid), have=sugg&&suggFor===id;
   const who=have?sugg:(feed.author&&feed.author.orcid===id?{name:feed.author.name,inst:feed.author.inst}:null);
   const sT=have?sugg.topics:[], sP=have?sugg.profile:[], sC=have?sugg.conf:[];
-  const mineT=mineTags("topics",[...sT,...sP]), mineC=mineTags("conferenceKeywords",sC);
+  const mineT=mineTags("topics",[...sT,...sP]), mineC=mineTags("conferenceKeywords",sC), nf=draft.notify||{};
   $("#sheet").innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Settings","Definições")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
   <div class="grp-label">${L("Language","Idioma")}</div>
   <div class="grp"><div class="item"><div class="seg" style="margin:0"><button data-lang="en" class="${LANG==="en"?"on":""}">English</button><button data-lang="pt" class="${LANG==="pt"?"on":""}">Português</button></div></div></div>
@@ -654,19 +720,35 @@ function renderSettings(){
     ${!sC.length&&!mineC?`<div class="sugg-src">${L("No keywords yet.","Ainda sem palavras-chave.")}</div>`:""}
   </div><div class="item"><div class="addrow"><input class="field" id="add-conferenceKeywords" placeholder="${L("Add a keyword…","Adicionar palavra-chave…")}" enterkeyhint="done"><button data-add="conferenceKeywords">${L("Add","Adicionar")}</button></div></div></div>
 
+  <div class="grp-label">${L("Following","A seguir")}</div>
+  <div class="grp">${(draft.follow||[]).length?`<div class="item"><div class="tags">${draft.follow.map((f,i)=>`<button class="tag mine" data-unfollow="${i}">${/^I/.test(f.id)?"🏛":"👤"} ${esc(f.name)} <span class="x">×</span></button>`).join("")}</div></div>`:""}
+    <div class="item"><div class="addrow"><input class="field" id="followq" placeholder="${L("Search a person or institution…","Procurar pessoa ou instituição…")}" autocomplete="off" enterkeyhint="search"><button data-a2="followsearch">${followBusy?'<span class="spinner"></span>':L("Search","Procurar")}</button></div>
+      ${followRes.length?`<div class="results">${followRes.map((r,i)=>`<button data-follow="${i}">${/^I/.test(r.id)?"🏛":"👤"} <b>${esc(r.name)}</b><small>${esc(r.hint||"")}</small></button>`).join("")}</div>`:""}</div></div>
+  <p class="help">${L("New papers by these people or groups appear in Papers, whatever the topic.","Os artigos novos destas pessoas ou grupos aparecem em Artigos, seja qual for o tema.")}</p>
+
   <div class="grp-label">${L("Search","Procura")}</div>
   <div class="grp"><div class="item"><label class="toggle"><span>${L("Papers published in the last","Artigos publicados nos últimos")}</span><span><input class="field" id="daysBack" type="number" min="1" max="60" value="${draft.daysBack||7}" style="width:40px;text-align:right"> ${L("days","dias")}</span></label></div></div>
 
   <div class="grp-label">GitHub</div>
-  <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="utilizador/lume" autocomplete="off"></div>
+  <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="${L("user","utilizador")}/lume" autocomplete="off"></div>
     <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div></div>
   <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
   <div class="grp-label">${L("Notifications","Notificações")}</div>
   <div class="grp"><div class="item"><div style="font-size:14px;color:var(--ink2)">${!pushOk?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone?L("On iPhone, first add Lume to the Home Screen (Share › Add to Home Screen) and open it from there.","No iPhone, adiciona primeiro a Lume ao ecrã principal (Partilhar › Adicionar ao ecrã principal) e abre-a a partir daí."):L("This browser does not support notifications.","Este navegador não suporta notificações.")):LS.get("pushOn",false)&&Notification.permission==="granted"?L("On for this device.","Ativas neste dispositivo."):L("Get an alert when there is something new.","Recebe um aviso quando houver novidades.")}</div>
-    ${pushOk?`<button class="btn full" style="margin-top:10px" data-a2="push">${LS.get("pushOn",false)?L("Register this device again","Registar este dispositivo de novo"):L("Turn on notifications","Ativar notificações")}</button>`:""}</div></div>
-  <p class="status">${L("Data: OpenAlex, ORCID and WikiCFP","Dados: OpenAlex, ORCID e WikiCFP")}</p>`;
+    ${pushOk?`<button class="btn full" style="margin-top:10px" data-a2="push">${LS.get("pushOn",false)?L("Register this device again","Registar este dispositivo de novo"):L("Turn on notifications","Ativar notificações")}</button>`:""}</div>
+    <div class="item"><label class="toggle"><span>${L("How often","Frequência")}</span><select class="field" id="nmode"><option value="daily" ${nf.mode!=="weekly"?"selected":""}>${L("Every day","Todos os dias")}</option><option value="weekly" ${nf.mode==="weekly"?"selected":""}>${L("Weekly digest","Resumo semanal")}</option></select></label></div>
+    ${nf.mode==="weekly"?`<div class="item"><label class="toggle"><span>${L("Digest day","Dia do resumo")}</span><select class="field" id="nday">${[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${(nf.day??1)==d?"selected":""}>${new Date(2024,0,d===0?7:d).toLocaleDateString(LOC,{weekday:"long"})}</option>`).join("")}</select></label></div>
+    <div class="item"><label class="toggle"><span>${L("Citations right away","Citações de imediato")}</span><input type="checkbox" class="switch" id="ncite" ${nf.citationsNow!==false?"checked":""}></label></div>`:""}
+    <div class="item"><label class="toggle"><span>${L("Only papers with relevance of at least","Só artigos com relevância de pelo menos")}</span><select class="field" id="nmin">${[0,30,50,70].map(v=>`<option value="${v}" ${(nf.minScore||0)==v?"selected":""}>${v?v+"%":L("any","qualquer")}</option>`).join("")}</select></label></div></div>
+
+  <div class="grp-label">Zotero</div>
+  <div class="grp"><div class="item"><div class="lbl">${L("User ID","ID de utilizador")}</div><input class="field" id="zuser" value="${esc((LS.get("zotero",{})||{}).user||"")}" placeholder="1234567" inputmode="numeric" autocomplete="off"></div>
+    <div class="item"><div class="lbl">${L("API key","Chave da API")}</div><input class="field" id="zkey" type="password" value="${esc((LS.get("zotero",{})||{}).key||"")}" autocomplete="off"></div>
+    <div class="item"><div class="lbl">${L("Collection key (optional)","Chave da coleção (opcional)")}</div><input class="field" id="zcoll" value="${esc((LS.get("zotero",{})||{}).collection||"")}" placeholder="ABCD2345" autocomplete="off"></div></div>
+  <p class="help">${L("Create a key with write access at zotero.org/settings/keys; the user ID is shown on the same page. Stored on this device only.","Cria uma chave com escrita em zotero.org/settings/keys; o ID de utilizador aparece na mesma página. Fica guardado apenas neste dispositivo.")}</p>
+  <p class="status">${L("Data: OpenAlex, ORCID, WikiCFP and ConfIDent","Dados: OpenAlex, ORCID, WikiCFP e ConfIDent")}</p>`;
   $("#sheet").scrollTop=st;
 }
 function readForm(){
@@ -674,6 +756,8 @@ function readForm(){
   draft.orcid=normOrcid($("#orcid").value)||$("#orcid").value.trim();
   draft.useProfileTopics=$("#useProfileTopics").checked;
   draft.daysBack=Math.max(1,Math.min(60,parseInt($("#daysBack").value,10)||7));
+  draft.notify={mode:$("#nmode").value,day:$("#nday")?+$("#nday").value:((draft.notify||{}).day??1),citationsNow:$("#ncite")?$("#ncite").checked:((draft.notify||{}).citationsNow!==false),minScore:+$("#nmin").value};
+  const zu=$("#zuser").value.trim(), zk=$("#zkey").value.trim(); LS.set("zotero",zu&&zk?{user:zu,key:zk,collection:$("#zcoll").value.trim()}:null);
   LS.set("repo",$("#repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""));
   LS.set("token",$("#token").value.trim());
 }
@@ -684,17 +768,22 @@ $("#sheet").addEventListener("click",e=>{
   if(t.dataset.tog){ const k=t.dataset.tog, v=t.dataset.val, i=draft[k].indexOf(v); i>=0?draft[k].splice(i,1):draft[k].push(v); return renderSettings() }
   if(t.dataset.del){ const k=t.dataset.del; draft[k]=draft[k].filter(x=>x!==t.dataset.val); return renderSettings() }
   if(t.dataset.add){ const k=t.dataset.add, v=$("#add-"+k).value.trim(); if(v&&!draft[k].includes(v)) draft[k].push(v); renderSettings(); return $("#add-"+k).focus() }
+  if(t.dataset.follow){ const r=followRes[+t.dataset.follow]; draft.follow=[...(draft.follow||[]).filter(f=>f.id!==r.id),{id:r.id,name:r.name}]; followRes=[]; return renderSettings() }
+  if(t.dataset.unfollow){ draft.follow.splice(+t.dataset.unfollow,1); return renderSettings() }
   if(t.dataset.lang){ LS.set("lang",t.dataset.lang); draft.lang=t.dataset.lang; if(token()&&repo()) putFile("config.json",JSON.stringify({...config,lang:t.dataset.lang},null,2)+"\n","Language: "+t.dataset.lang).catch(()=>{}); return location.reload() }
   const a=t.dataset.a2;
   if(a==="suggest") return loadSuggestions();
+  if(a==="followsearch") return followSearch();
   if(a==="save") return saveConfig(t);
   if(a==="run") return runNow(t);
   if(a==="push") return enablePush(t);
 });
+$("#sheet").addEventListener("change",e=>{ if(e.target.id==="nmode"){ readForm(); renderSettings() } });
 $("#sheet").addEventListener("keydown",e=>{
   if(e.key!=="Enter"||!e.target.id) return;
   if(e.target.id.startsWith("add-")){ e.preventDefault(); $(`[data-add="${e.target.id.slice(4)}"]`).click() }
   if(e.target.id==="orcid"){ e.preventDefault(); readForm(); loadSuggestions() }
+  if(e.target.id==="followq"){ e.preventDefault(); readForm(); followSearch() }
 });
 function needToken(){ if(token()&&repo()) return false; toast(L("The GitHub repository or token is missing","Falta o repositório ou o token do GitHub"),3500); return true }
 async function saveConfig(btn){

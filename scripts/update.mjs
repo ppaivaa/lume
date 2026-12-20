@@ -11,6 +11,7 @@ import webpush from "web-push";
 import {
   DAY, isoDay, cleanQ, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
   notifications, decryptSubscription, knownSet, saveKnown,
+  buildProfile, relevance, parseConfident, digest, publishedNote, normTitle,
 } from "./lib.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -29,6 +30,9 @@ const config = readJSON(CONFIG, {});
 const feed = readJSON(FEED, {});
 for (const k of ["papers", "citations", "events", "myWorks", "snaps", "runs"]) feed[k] ||= [];
 feed.seen ||= { topics: [], keywords: [], citations: false };
+feed.watch ||= [];
+feed.pending ||= {};
+let PROFILE = null;
 
 // ---- network -----------------------------------------------------------------
 async function get(url, { json = true, tries = 3 } = {}) {
@@ -88,6 +92,14 @@ async function profile() {
     cites: w.cited_by_count || 0, prev: prev.has(shortId(w.id)) ? prev.get(shortId(w.id)) : null,
   }));
   if (!feed.author.h) feed.author.h = hIndex(feed.myWorks.map(w => w.cites));
+  // what this person works on, for the relevance score
+  const group = async by => ((await oa("/works", { filter: `author.id:${feed.author.id}`, group_by: by })).group_by || []);
+  const kws = (await group("keywords.id")).map(g => ({ name: g.key_display_name, count: g.count }));
+  const tps = (await group("topics.id")).map(g => ({ id: shortId(g.key), count: g.count }));
+  PROFILE = buildProfile({ keywords: kws, topics: tps, phrases: config.topics || [] });
+  // your own preprints are watched until a journal version appears
+  for (const w of works.filter(w => w.type === "preprint"))
+    if (!feed.watch.some(x => x.id === shortId(w.id))) feed.watch.push({ id: shortId(w.id), title: (w.title || "").replace(/\s+/g, " "), mine: true, since: today });
   const last = feed.snaps[feed.snaps.length - 1];
   if (!last || last.date !== today) feed.snaps.push({ date: today, cites: feed.author.cites, works: feed.author.works, h: feed.author.h });
   else Object.assign(last, { cites: feed.author.cites, works: feed.author.works, h: feed.author.h });
@@ -147,24 +159,35 @@ async function papers() {
   const per = Math.max(5, Math.min(100, config.perTopic || 25));
   const own = feed.author && feed.author.id;
   const topics = topicList();
+  for (const f of config.follow || []) {
+    const id = String(f.id || "").split("/").pop();
+    if (/^A\d+$/.test(id)) topics.push({ key: "a:" + id, label: f.name || id, filter: `authorships.author.id:${id}`, follow: true });
+    if (/^I\d+$/.test(id)) topics.push({ key: "i:" + id, label: f.name || id, filter: `authorships.institutions.lineage:${id}`, follow: true });
+  }
+  if (!PROFILE && (config.topics || []).length) PROFILE = buildProfile({ phrases: config.topics });
   const seen = new Set(feed.seen.topics);
   const added = [], known = knownSet(feed, "papers");
   for (const t of topics) {
     await step(`papers "${t.label}"`, async () => {
-      const r = await oa("/works", { filter: `${t.filter},from_publication_date:${since},to_publication_date:${today},type:${types}`, sort: "publication_date:desc", "per-page": per, select: SELECT });
+      const r = await oa("/works", { filter: `${t.filter},from_publication_date:${since},to_publication_date:${today},type:${types}`, sort: "publication_date:desc", "per-page": per, select: SELECT + ",keywords,topics" });
       const hits = (r.results || [])
         .filter(w => !own || !(w.authorships || []).some(a => a.author && shortId(a.author.id) === own))
-        .map(w => ({ ...toWork(w), topics: [t.label] }));
+        .map(w => { const it = { ...toWork(w), topics: [t.label] }; it.score = relevance({ ...w, abs: it.abs }, PROFILE); if (t.follow) it.follow = [t.label]; return it });
       added.push(...mergeItems(feed.papers, hits, {
         now, baseline: !seen.has(t.key), known,
-        update: (old, it) => { old.cites = it.cites; if (!old.topics.includes(t.label)) old.topics.push(t.label) },
+        update: (old, it) => {
+          old.cites = it.cites; if (it.score != null) old.score = it.score;
+          if (!old.topics.includes(t.label)) old.topics.push(t.label);
+          if (t.follow) old.follow = [...new Set([...(old.follow || []), t.label])];
+        },
       }));
       log(`Papers "${t.label}": ${hits.length} in the last ${days} days`);
     });
     await sleep(200);
   }
   feed.seen.topics = [...new Set([...feed.seen.topics, ...topics.map(t => t.key)])];
-  feed.topics = topics.map(t => t.label);
+  feed.topics = topics.filter(t => !t.follow).map(t => t.label);
+  feed.following = topics.filter(t => t.follow).map(t => t.label);
   feed.papers = trim(feed.papers, { keepDays: 120, cap: 600, now });
   saveKnown(feed, "papers", known);
   return added;
@@ -197,6 +220,21 @@ async function events() {
     });
     await sleep(1500); // be gentle with WikiCFP
   }
+  // ConfIDent (TIB): curated, small but reliable; by academic field and by keyword in the title
+  await step("events ConfIDent", async () => {
+    const fields = (config.eventFields && config.eventFields.length ? config.eventFields : ["Chemistry", "Biochemistry", "Biophysics", "Biotechnology", "Molecular Biology", "Structural Biology", "Physical Chemistry", "Theoretical Chemistry", "Computational Chemistry", "Polymer Science", "Materials Science"]);
+    const ask = async (cond, kw) => {
+      const q = `[[Category:Event]][[Start_Date::>${today}]]${cond}|?Title|?Acronym|?Start_Date|?End_Date|?City|?Country|?Official_Website|?Submission_Deadline|?Paper_Deadline|limit=100`;
+      return parseConfident(await get(`https://www.confident-conference.org/api.php?action=ask&format=json&query=${encodeURIComponent(q)}`), kw);
+    };
+    const byId = new Map();
+    for (const e of await ask(`[[Academic_Field::${fields.map(f => "Academic Field:" + f).join("||")}]]`, "field")) byId.set(e.id, e);
+    for (const kw of kws) { for (const e of await ask(`[[Title_Search::~*${kw.toLowerCase().replace(/[\[\]|*]/g, "")}*]]`, kw)) byId.set(e.id, e); await sleep(300) }
+    const list = [...byId.values()];
+    added.push(...mergeItems(feed.events, list, { now, baseline: !feed.seen.confident, update: (old, it) => Object.assign(old, { ...it, found: old.found, baseline: old.baseline }) }));
+    feed.seen.confident = true;
+    log(`Events ConfIDent: ${list.length} upcoming`);
+  });
   feed.seen.keywords = [...new Set([...feed.seen.keywords, ...kws.map(k => k.toLowerCase())])];
   // keep events until a week after they end
   feed.events = feed.events.filter(e => (e.end || e.start || e.deadline || today) >= isoDay(now - 7 * DAY));
@@ -204,7 +242,37 @@ async function events() {
   return added;
 }
 
-// ---- 5. push -----------------------------------------------------------------------
+// ---- 5. preprints that became journal papers -----------------------------------------
+async function preprints() {
+  const ids = [...new Set([...feed.watch.filter(w => !w.done).map(w => w.id), ...(config.watch || []).map(String)])].filter(x => /^W\d+$/.test(x));
+  for (const id of config.watch || []) if (!feed.watch.some(w => w.id === id)) feed.watch.push({ id, title: "", since: today });
+  const out = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const r = await oa("/works", { filter: `openalex:${ids.slice(i, i + 50).join("|")}`, "per-page": 50, select: "id,title,type,publication_date,primary_location,locations,doi" });
+    for (const w of r.results || []) {
+      const entry = feed.watch.find(x => x.id === shortId(w.id)); if (!entry || entry.done) continue;
+      entry.title ||= (w.title || "").replace(/\s+/g, " ");
+      let journal = (w.locations || []).map(l => l.source).find(s => s && s.type === "journal");
+      let doi = "";
+      if (!journal) {
+        // sometimes the journal version is a separate record: look for the same title
+        const q = normTitle(w.title).split(" ").slice(0, 12).join(" ");
+        if (q.length > 20) {
+          const m = await oa("/works", { filter: `title.search:${q},type:article|review,from_publication_date:${(w.publication_date || today).slice(0, 10)}`, "per-page": 5, select: "id,title,doi,primary_location" });
+          const hit = (m.results || []).find(x => normTitle(x.title) === normTitle(w.title) && x.primary_location && x.primary_location.source && x.primary_location.source.type === "journal");
+          if (hit) { journal = hit.primary_location.source; doi = (hit.doi || "").replace(/^https?:\/\/doi\.org\//, "") }
+        }
+      }
+      if (journal) { Object.assign(entry, { done: today, venue: journal.display_name, doi: doi || (w.doi || "").replace(/^https?:\/\/doi\.org\//, "") }); out.push(entry) }
+      await sleep(150);
+    }
+  }
+  feed.watch = feed.watch.filter(w => !w.done || w.done >= isoDay(now - 120 * DAY));
+  log(`Preprints watched: ${ids.length}, newly published: ${out.length}`);
+  return out;
+}
+
+// ---- 6. push -----------------------------------------------------------------------
 async function push(msgs) {
   const pub = config.push && config.push.vapidPublicKey;
   const priv = process.env.VAPID_PRIVATE_KEY;
@@ -235,12 +303,37 @@ const prof = await step("profile", profile);
 const newCites = (await step("citations", citations)) || [];
 const newPapers = (await step("papers", papers)) || [];
 const newEvents = (await step("events", events)) || [];
-const msgs = notifications({ papers: newPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0, lang: config.lang || "en" });
+const newPublished = (await step("preprints", preprints)) || [];
+const lang = config.lang || "en";
+const mode = (config.notify && config.notify.mode) || "daily";
+const minScore = (config.notify && config.notify.minScore) || 0;
+const alertPapers = newPapers.filter(p => p.follow || p.score == null || p.score >= minScore);
+let msgs = [];
+if (mode === "weekly") {
+  // collect everything and send one summary on the chosen day; citations can still come at once
+  const P = feed.pending, keep = x => ({ id: x.id, title: x.title || x.acronym, venue: x.venue || x.where || "" });
+  const citeNow = !config.notify || config.notify.citationsNow !== false;
+  P.papers = [...(P.papers || []), ...alertPapers.map(keep)].slice(-300);
+  P.events = [...(P.events || []), ...newEvents.map(keep)].slice(-100);
+  P.published = [...(P.published || []), ...newPublished.map(keep)];
+  if (citeNow) msgs.push(...notifications({ papers: [], citations: newCites, events: [], citeBumps: 0, lang }));
+  else P.citations = [...(P.citations || []), ...newCites.map(keep)];
+  const day = (config.notify && config.notify.day != null) ? +config.notify.day : 1;
+  const lisbon = new Date(new Date(now).toLocaleString("en-US", { timeZone: "Europe/Lisbon" }));
+  if (lisbon.getDay() === day && feed.lastDigest !== today) {
+    const d = digest(P, lang);
+    if (d) msgs.push(d);
+    feed.pending = {}; feed.lastDigest = today;
+  }
+} else {
+  msgs = notifications({ papers: alertPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0, lang });
+  const pub = publishedNote(newPublished, lang); if (pub) msgs.unshift(pub);
+}
 
 feed.updated = new Date(now).toISOString();
-feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, errors });
+feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, published: newPublished.length, errors });
 feed.runs = feed.runs.slice(-30);
 if (!DRY) { fs.mkdirSync(path.dirname(FEED), { recursive: true }); fs.writeFileSync(FEED, JSON.stringify(feed) + "\n") }
 await step("push", () => push(msgs));
-log(`Done: ${newPapers.length} papers, ${newCites.length} citations, ${newEvents.length} events, ${errors.length} errors`);
+log(`Done: ${newPapers.length} papers, ${newCites.length} citations, ${newEvents.length} events, ${newPublished.length} published, ${errors.length} errors`);
 if (errors.length && !feed.papers.length && !feed.citations.length && !feed.events.length) process.exit(1);

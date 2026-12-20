@@ -6,7 +6,7 @@ Lume alerts you to three things, every morning:
 - **Citations** of your work, showing the citing paper and which of your papers it cites.
 - **Conferences and workshops** in your field, with their submission deadlines.
 
-It runs on iPhone and Mac as an app (a web app), with push notifications. A daily GitHub Actions job does the search and sends the alerts, so there is no server and nothing to pay. The app is in English, with Portuguese available in Settings.
+It runs on iPhone and Mac as an app (an installable web app), with push notifications. A daily GitHub Actions job does the search and sends the alerts, so there is no server and nothing to pay. The app is in English, with Portuguese available in Settings.
 
 **Open:** https://ppaivaa.github.io/lume/
 
@@ -41,7 +41,12 @@ The first check only records what already exists, so you are not flooded with al
 - **Papers:** OpenAlex, searching titles and abstracts, published in the last 7 days (adjustable). Your own papers are left out.
 - **Citations:** your ORCID leads to your OpenAlex profile. Google Scholar has no public access, so it is not used. Self-citations are marked and do not trigger alerts.
 - **Topic suggestions:** the keywords and topics of your papers in OpenAlex, plus the keywords on your ORCID record.
-- **Conferences:** WikiCFP (keyword search and category of the same name), future events only, journal calls left out. Each event can go to Calendar with an alert 7 days before the deadline.
+- **Conferences:** WikiCFP (keyword search and category of the same name; journal calls left out) and ConfIDent (TIB's curated conference database, by academic field and keyword). Future events only. Each event can go to Calendar with an alert 7 days before the deadline.
+- **Relevance:** every paper gets a 0–100% match with your work, from the keywords and topics of your own papers and the topics you chose. Papers can be sorted by relevance, and alerts can skip papers below a threshold.
+- **Following:** add people or institutions in Settings; their new papers appear whatever the topic.
+- **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
+- **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
+- **Zotero:** with your Zotero user ID and an API key (zotero.org/settings/keys, write access), any paper can be sent to your library, optionally into one collection.
 - The job runs every day at 07:15 Lisbon time (08:15 in summer), whenever you change the settings, and when you tap **Check for news now**.
 
 ## Privacy
