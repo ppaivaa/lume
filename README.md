@@ -46,6 +46,8 @@ The first check only records what already exists, so you are not flooded with al
 - **Related to your work:** new papers (last 30 days) that cite the same literature as your papers do, kept when their text is also close to yours.
 - **Graphical abstracts:** for the closest papers, the job reads the picture the publisher page offers for link previews; covers and logos are dropped. Some publishers refuse automated visits, so not every paper has one.
 - **Who cited each paper:** Citations → Your papers, tap a paper to see every work that cites it.
+- **Reading list:** "Read later" on a paper copies it to the Reading tab, so it stays after the paper leaves the daily feed. You can also search any paper (title, DOI or words, via OpenAlex) and add it. The list is kept in `library.json` in your repository, so all your devices share it (needs the GitHub token on each device).
+- **Archive:** archived papers are in Papers → Archived, where you can restore them. Closing Settings saves your changes.
 - **Following:** add people or institutions in Settings; their new papers appear whatever the topic.
 - **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
