@@ -177,9 +177,15 @@ async function events() {
   const added = [];
   for (const kw of kws) {
     await step(`events "${kw}"`, async () => {
-      const html = await get(`http://www.wikicfp.com/cfp/servlet/tool.search?q=${encodeURIComponent(kw)}&year=f`, { json: false });
-      const list = parseWikiCfp(html, kw).filter(e => (e.end || e.start || e.deadline || today) >= today);
-      if (!list.length && !/No result/i.test(html) && html.length > 5000) log(`  (WikiCFP page for "${kw}" had no events I could read: the page layout may have changed)`);
+      // the keyword search and the category of the same name find different events
+      const pages = [
+        await get(`http://www.wikicfp.com/cfp/servlet/tool.search?q=${encodeURIComponent(kw)}&year=f`, { json: false }),
+        await get(`http://www.wikicfp.com/cfp/call?conference=${encodeURIComponent(kw.toLowerCase())}`, { json: false }).catch(() => ""),
+      ];
+      const byId = new Map();
+      for (const html of pages) for (const e of parseWikiCfp(html, kw)) byId.set(e.id, e);
+      // only events that have not happened yet; undated ones only if their deadline is still ahead
+      const list = [...byId.values()].filter(e => e.start ? (e.end || e.start) >= today : e.deadline >= today);
       added.push(...mergeItems(feed.events, list, {
         now, baseline: !seen.has(kw.toLowerCase()),
         update: (old, it) => { Object.assign(old, { ...it, keywords: [...new Set([...(old.keywords || []), kw])], found: old.found, baseline: old.baseline }) },
