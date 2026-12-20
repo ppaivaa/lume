@@ -46,7 +46,7 @@ svg{display:block}
 
 /* ---------- navigation ---------- */
 .side{display:none}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;padding:6px 6px calc(4px + var(--safe-b));
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;transform:translateZ(0);will-change:transform;display:flex;justify-content:space-around;padding:6px 6px calc(4px + var(--safe-b));
   background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:saturate(1.8) blur(24px);-webkit-backdrop-filter:saturate(1.8) blur(24px);border-top:.5px solid var(--hair)}
 .tabbar button{flex:1;border:0;background:none;padding:5px 0 1px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--ink3);cursor:pointer;position:relative}
 .tabbar svg{width:25px;height:25px}
@@ -204,6 +204,9 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 .carousel::-webkit-scrollbar{display:none}
 .evcard{scroll-snap-align:start;flex:none;width:min(78%,300px);background:var(--card);border-radius:var(--r);box-shadow:var(--sh1);padding:14px;cursor:pointer}
 .evcard .top{display:flex;gap:12px;align-items:center}
+.evcard .top>div:last-child{min-width:0}
+.evcard .n,.evcard .full,.row .t,.d-title{overflow-wrap:anywhere}
+.evcard .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .evcard .n{font-weight:700;font-size:15px}
 .evcard .w{font-size:12.5px;color:var(--ink2);margin-top:1px}
 .evcard .full{font-size:13px;color:var(--ink2);margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -339,10 +342,12 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=editorial] .title small{font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
 [data-theme=editorial] .title h1{font:600 36px/1.08 var(--serif);letter-spacing:-.015em}
 [data-theme=editorial] .topbar .mini{font-family:var(--serif)}
-[data-theme=editorial] h2.sec{font:600 11.5px var(--sans);text-transform:uppercase;letter-spacing:.12em;color:var(--ink);margin:34px 0 0;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+[data-theme=editorial] h2.sec{font:600 25px/1.15 var(--serif);letter-spacing:-.01em;color:var(--ink);margin:52px 0 4px;padding-top:12px;border-top:3px solid var(--ink);align-items:baseline}
+[data-theme=editorial] h2.sec+.list,[data-theme=editorial] h2.sec+.carousel{margin-top:6px}
+[data-theme=editorial] .sec-n{font:500 13px var(--sans);color:var(--ink3);margin-left:8px;font-variant-numeric:tabular-nums}
 [data-theme=editorial] h2.sec .si{display:none}
-[data-theme=editorial] h2.sec button{font:500 12.5px var(--sans);letter-spacing:0;text-transform:none}
-[data-theme=editorial] .list{background:none;border-radius:0;box-shadow:none;border-bottom:1px solid var(--hair)}
+[data-theme=editorial] h2.sec button{font:500 14px var(--sans);letter-spacing:0;text-transform:none}
+[data-theme=editorial] .list{background:none;border-radius:0;box-shadow:none;border-bottom:none}
 [data-theme=editorial] .row{background:none;padding:15px 2px 15px 2px}
 [data-theme=editorial] .row:hover{background:var(--fill)}
 [data-theme=editorial] .row.sel{background:var(--accent-soft)}
@@ -676,10 +681,10 @@ function vHoje(){
     <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
   if(A) o+=metrics(A);
   const dl=events().filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,8);
-  if(dl.length) o+=`<h2 class="sec"><span>${secIcon("eventos")}${L("Deadlines coming up","Prazos a fechar")}</span><button data-go="eventos">${L("See all","Ver todos")}</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||L("Venue TBA","Local por anunciar"))}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
+  if(dl.length) o+=`<h2 class="sec"><span>${secIcon("eventos")}${L("Deadlines coming up","Prazos a fechar")}<span class="sec-n">${dl.length}</span></span><button data-go="eventos">${L("See all","Ver todos")}</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||L("Venue TBA","Local por anunciar"))}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
   // the closest unread papers, whatever the sort order chosen in Papers
   const toRead=papers().filter(p=>unread(p)&&(p.score==null||p.score>=TOREAD||(p.follow||[]).length)).sort((a,b)=>(b.score??0)-(a.score??0)).slice(0,5);
-  o+=`<h2 class="sec"><span>${secIcon("artigos")}${L("To read","Para ler")}</span><button data-go="artigos">${L("See all","Ver todos")}</button></h2>`;
+  o+=`<h2 class="sec"><span>${secIcon("artigos")}${L("To read","Para ler")}${toRead.length?`<span class="sec-n">${toRead.length}</span>`:""}</span><button data-go="artigos">${L("See all","Ver todos")}</button></h2>`;
   o+=toRead.length?list(toRead)+`<p class="hint">${L("Picked by how close each paper is to your own work. Use 👍 and 👎 on a paper to teach Lume what you like.","Escolhidos pela proximidade ao teu trabalho. Usa 👍 e 👎 num artigo para ensinares a Lume do que gostas.")}</p>`:`<p class="hint">${L("Nothing close to your work among this week's unread papers.","Nada próximo do teu trabalho entre os artigos por ler desta semana.")}</p>`;
   const lc=cites().filter(c=>!c.self).slice(0,3);
   if(lc.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("Cited you","Citaram-te")}</span><button data-go="citacoes">${L("See all","Ver todas")}</button></h2>`+list(lc);
@@ -1015,7 +1020,6 @@ document.addEventListener("pointerup",()=>{
 });
 /* no pinch zoom: the app is laid out for the screen, like a native app (iOS ignores user-scalable) */
 for(const ev of ["gesturestart","gesturechange","gestureend"]) document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
-document.addEventListener("touchmove",e=>{ if(e.touches.length>1) e.preventDefault() },{passive:false});
 /* swipe from the left edge to the right closes an open paper, like "back" in iOS apps */
 const edge={x0:null,y0:0,dx:0,lock:null};
 addEventListener("touchstart",e=>{ const sh=$("#sheet"); if(!sh.classList.contains("on")||sh.dataset.mode!=="detail"||e.touches.length>1||e.touches[0].clientX>28) return; Object.assign(edge,{x0:e.touches[0].clientX,y0:e.touches[0].clientY,dx:0,lock:null}) },{passive:true});
