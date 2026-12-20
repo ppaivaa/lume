@@ -476,14 +476,14 @@ const S=Object.assign({saved:{},hidden:{},read:{}},LS.get("state",{}));
 const saveS=()=>LS.set("state",S);
 /* reading list: a copy of each paper, so it stays after the paper leaves the daily feed.
    Kept in library.json in your repository (shared by your devices) and on this device. */
-let LIB=LS.get("library",[]);
+let LIB=LS.get("library",[]), LIBSEC=LS.get("libSections",[]); // sections: your own groups for the reading list
 const inLib=id=>LIB.some(x=>x.id===id);
 const libKeep=x=>({id:x.id,title:x.title,authors:x.authors||"",venue:x.venue||"",date:x.date||"",doi:x.doi||"",url:x.url||"",type:x.type||"",oa:!!x.oa,abs:(x.abs||"").slice(0,1500),img:x.img||"",cites:x.cites||0,added:Date.now()});
 let libQ=Promise.resolve(), libWarned=false;
 function saveLib(msg){
-  LS.set("library",LIB);
+  LS.set("library",LIB); LS.set("libSections",LIBSEC);
   if(!(token()&&repo())){ if(!libWarned){ libWarned=true; toast(L("Saved on this device. Add your GitHub token in Settings to keep the list on all your devices.","Guardado neste aparelho. Põe o token do GitHub nas Definições para teres a lista em todos os aparelhos."),5000) } return }
-  const text=JSON.stringify({items:LIB},null,1)+"\n";
+  const text=JSON.stringify({sections:LIBSEC,items:LIB},null,1)+"\n";
   libQ=libQ.then(()=>putFile("library.json",text,msg||"Update reading list")).catch(e=>toast(L("Reading list not synced: ","Lista não sincronizada: ")+e.message,5000));
 }
 function toggleLib(x){
@@ -520,6 +520,7 @@ async function load(){
   try{
     // through the API when there is a token: Pages can serve a copy a minute old
     const j=token()&&repo()?JSON.parse(decodeURIComponent(escape(atob((await gh(`/repos/${repo()}/contents/library.json`)).content.replace(/\n/g,""))))):await (await fetch("library.json?t="+Date.now(),{cache:"no-store"})).json();
+    if(j&&Array.isArray(j.sections)){ LIBSEC=j.sections; LS.set("libSections",LIBSEC) }
     if(j&&Array.isArray(j.items)){ const local=LIB.filter(x=>!j.items.some(y=>y.id===x.id)&&!LS.get("libSynced",false)); LIB=[...local,...j.items]; LS.set("library",LIB); LS.set("libSynced",true); if(local.length) saveLib("Reading list from this device") }
   }catch(_){}
   // papers starred before the reading list existed
@@ -782,7 +783,14 @@ function vLista(){
   const items=LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&(!F.libtag||(x.tags||[]).includes(F.libtag)));
   if(LIB.length) o+=`<div class="tools"><button class="link" data-a="bibtex">${L("Export BibTeX","Exportar BibTeX")}</button></div>`;
   if(!items.length) return o+(F.lista==="lidos"?empty(I.check,L("Nothing read yet","Ainda nada lido"),L("Papers you mark as read move here.","Os artigos que marcas como lidos passam para aqui.")):empty(I.lib,L("Your list is empty","A lista está vazia"),L("Tap Read later on any paper, or search above to add one.","Toca em Ler depois num artigo, ou procura acima para adicionar.")));
-  return o+list(items);
+  // grouped by your sections, in the order you made them; papers without one at the end
+  const groups=[...LIBSEC.map(s=>[s,items.filter(x=>x.section===s)]),[null,items.filter(x=>!x.section||!LIBSEC.includes(x.section))]];
+  for(const [name,arr] of groups){
+    if(name===null){ if(!arr.length) continue; if(LIBSEC.length) o+=`<h2 class="sec"><span>${L("No section","Sem secção")}<span class="sec-n">${arr.length}</span></span></h2>`; o+=list(arr); continue }
+    o+=`<h2 class="sec"><span>${esc(name)}<span class="sec-n">${arr.length}</span></span><span style="display:flex;gap:14px"><button data-a="secrename" data-sec="${esc(name)}">${L("Rename","Renomear")}</button><button data-a="secdel" data-sec="${esc(name)}">${L("Delete","Apagar")}</button></span></h2>`;
+    o+=arr.length?list(arr):`<p class="hint">${L("Empty. Open a paper in your list and choose this section.","Vazia. Abre um artigo da lista e escolhe esta secção.")}</p>`;
+  }
+  return o+`<div class="tools" style="justify-content:flex-start;margin-top:22px"><button class="link" data-a="secnew">${L("+ New section","+ Nova secção")}</button></div>`;
 }
 async function libSearch(){
   const q=(($("#libq")||{}).value||"").trim(); libQuery=q; if(!q) return;
@@ -870,7 +878,8 @@ function pdfOf(x){
 /* notes and tags on papers in the reading list (saved with the list) */
 function notesHTML(id){
   const it=LIB.find(y=>y.id===id)||{};
-  return `<div class="notes" style="margin-top:22px"><h2 class="sec" style="margin-top:0"><span>${L("Your notes","As tuas notas")}</span></h2>
+  const secSel=`<div class="addrow" style="margin:12px 0 4px"><span style="font-size:13.5px;color:var(--ink2)">${L("Section","Secção")}</span><select class="field" id="secsel" data-id="${esc(id)}" style="flex:1;text-align:left">${[`<option value="">${L("No section","Sem secção")}</option>`,...LIBSEC.map(x=>`<option value="${esc(x)}" ${it.section===x?"selected":""}>${esc(x)}</option>`),`<option value="__new">${L("+ New section…","+ Nova secção…")}</option>`].join("")}</select></div>`;
+  return `<div class="notes" style="margin-top:22px"><h2 class="sec" style="margin-top:0"><span>${L("Your notes","As tuas notas")}</span></h2>${secSel}
     <textarea id="note" data-id="${esc(id)}" placeholder="${L("Write what matters about this paper…","Escreve o que importa neste artigo…")}" style="margin-top:10px">${esc(it.note||"")}</textarea>
     <div class="tags">${(it.tags||[]).map(t=>`<button class="tag mine" data-a="untag" data-tag="${esc(t)}">${esc(t)} <span class="x">×</span></button>`).join("")}</div>
     <div class="addrow" style="margin-top:8px"><input id="newtag" placeholder="${L("Add a tag (e.g. thesis, methods)","Adicionar etiqueta (ex.: tese, métodos)")}" enterkeyhint="done" autocomplete="off"><button data-a="addtag">${L("Add","Adicionar")}</button></div></div>`;
@@ -878,6 +887,14 @@ function notesHTML(id){
 function libItem(id){ return LIB.find(y=>y.id===id) }
 function addTag(id){ const it=libItem(id), v=(($("#newtag")||{}).value||"").trim(); if(!it||!v) return; it.tags=[...new Set([...(it.tags||[]),v])]; saveLib("Tag a paper"); refreshDetail(id); render() }
 let noteTimer=null;
+function askSection(old){ const v=(prompt(old?L("Rename the section","Mudar o nome da secção"):L("Name of the new section","Nome da nova secção"),old||"")||"").trim(); return v }
+document.addEventListener("change",e=>{
+  if(e.target.id!=="secsel") return;
+  const id=e.target.dataset.id, it=libItem(id); if(!it) return;
+  let v=e.target.value;
+  if(v==="__new"){ v=askSection(); if(!v){ refreshDetail(id); return } if(!LIBSEC.includes(v)) LIBSEC.push(v) }
+  it.section=v||undefined; saveLib(v?"Move to section "+v:"Remove from section"); refreshDetail(id); render();
+});
 document.addEventListener("input",e=>{ if(e.target.id!=="note") return; const it=libItem(e.target.dataset.id); if(!it) return; it.note=e.target.value; LS.set("library",LIB); clearTimeout(noteTimer); noteTimer=setTimeout(()=>saveLib("Note on a paper"),1500) });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="newtag"){ e.preventDefault(); addTag(selected||$("#sheet").dataset.id) } });
 /* authors of a paper with their OpenAlex ids, to show them all and to follow one */
@@ -983,6 +1000,9 @@ document.addEventListener("click",e=>{
   if(a==="authless"){ const id=selected||$("#sheet").dataset.id; AUTH[id].all=false; return refreshDetail(id) }
   if(a==="author"){ const id=selected||$("#sheet").dataset.id, A=AUTH[id]=AUTH[id]||{}; A.sel=A.sel===t.dataset.name?"":t.dataset.name; refreshDetail(id); if(A.sel) loadAuthors(id); return }
   if(a==="followauthor") return followAuthor(t.dataset.aid,t.dataset.name);
+  if(a==="secnew"){ const v=askSection(); if(v&&!LIBSEC.includes(v)){ LIBSEC.push(v); saveLib("New section "+v); render() } return }
+  if(a==="secrename"){ const old=t.dataset.sec, v=askSection(old); if(v&&v!==old){ LIBSEC=LIBSEC.map(x=>x===old?v:x); LIB.forEach(x=>{ if(x.section===old) x.section=v }); saveLib("Rename section"); render() } return }
+  if(a==="secdel"){ const old=t.dataset.sec; if(!confirm(L(`Delete the section "${old}"? Its papers stay in your list.`,`Apagar a secção "${old}"? Os artigos ficam na lista.`))) return; LIBSEC=LIBSEC.filter(x=>x!==old); LIB.forEach(x=>{ if(x.section===old) delete x.section }); saveLib("Delete section"); return render() }
   if(a==="addtag") return addTag(selected||$("#sheet").dataset.id);
   if(a==="untag"){ const id=selected||$("#sheet").dataset.id, it=libItem(id); if(it){ it.tags=(it.tags||[]).filter(x=>x!==t.dataset.tag); saveLib("Untag a paper"); refreshDetail(id); render() } return }
   if(a==="libtag"){ F.libtag=F.libtag===t.dataset.tag?"":t.dataset.tag; return render() }
