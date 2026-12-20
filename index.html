@@ -620,7 +620,7 @@ async function libSearch(){
 }
 function sidebar(){
   const n=counts(), tc=topicCounts();
-  return `<div class="brand"><img src="icons/icon-192.png" alt="">Lume</div>
+  return `<div class="brand" data-v="hoje" role="button" title="${L("Today","Hoje")}" style="cursor:pointer"><img src="icons/icon-192.png" alt="">Lume</div>
     ${TABS.map(([k,l])=>`<button class="nav ${view===k?"on":""}" data-v="${k}">${I[k]}<span>${l}</span>${n[k]?`<span class="badge">${n[k]}</span>`:""}</button>`).join("")}
     ${tc.size?`<h6 class="fold ${topicsOpen?"":"shut"}" data-a="foldtopics" role="button" aria-expanded="${topicsOpen}">${I.chev}${L("Topics","Temas")}${topicsOpen?"":`<em>${tc.size}</em>`}</h6>${topicsOpen?[...tc].map(([t,c])=>`<button class="topic ${view==="artigos"&&F.topic===t?"on":""}" data-side-topic="${esc(t)}">${tIcon(t,isFollow(t))}<span>${esc(topicName(t))}</span>${c?`<em>${c}</em>`:""}</button>`).join(""):""}`:""}
     <div class="foot">${feed.updated?`${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}`:""}</div>`;
