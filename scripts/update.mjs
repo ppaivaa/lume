@@ -212,6 +212,10 @@ async function papers() {
   rescore();
   feed.topics = [...new Set(topics.filter(t => !t.follow).map(t => t.label))];
   feed.following = topics.filter(t => t.follow).map(t => t.label);
+  // topics removed in Settings: drop their label, and the papers that only they found
+  const live = new Set(topics.map(t => t.label));
+  for (const p of feed.papers) p.topics = (p.topics || []).filter(t => live.has(t));
+  feed.papers = feed.papers.filter(p => p.topics.length);
   feed.papers = trim(feed.papers, { keepDays: 120, cap: 600, now });
   saveKnown(feed, "papers", known);
   return added;

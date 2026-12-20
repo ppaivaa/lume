@@ -377,7 +377,7 @@ function rescore(){
 const TOREAD=50; // a paper needs this match to be suggested in "To read" on Today
 const topicName=t=>t==="Related to your work"?L(t,"Próximo do teu trabalho"):t;
 const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
-const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
+const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
 const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
 const cites=()=>(feed.citations||[]).filter(c=>!S.hidden[c.id]).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 const events=()=>(feed.events||[]).filter(e=>!S.hidden[e.id]&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
@@ -505,7 +505,12 @@ function vHoje(){
   return o+statusLine();
 }
 function seg(key,opts){ return `<div class="seg" data-f="${key}">${opts.map(([k,l])=>`<button data-k="${k}" class="${F[key]===k?"on":""}">${l}</button>`).join("")}</div>` }
-function topicCounts(){ const m=new Map(); for(const p of papers()) for(const t of p.topics||[]) m.set(t,(m.get(t)||0)+(unread(p)?1:0)); return m }
+/* only what is in Settings now: your topics, the profile areas (if on), people you follow, related papers */
+function activeTopics(){
+  const c=config||{}, A=feed.author||{};
+  return new Set([...(c.topics||[]),...(c.useProfileTopics!==false?(A.topics||[]).slice(0,c.profileTopicCount||3).map(t=>t.name):[]),...(c.follow||[]).map(f=>f.name),"Related to your work"]);
+}
+function topicCounts(){ const on=activeTopics(), m=new Map(); for(const p of papers()) for(const t of p.topics||[]) if(on.has(t)) m.set(t,(m.get(t)||0)+(unread(p)?1:0)); return m }
 function vArtigos(){
   let P=papers();
   const topics=[...topicCounts().keys()];
