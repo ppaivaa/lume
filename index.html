@@ -765,7 +765,7 @@ function vEventos(){
 let topicsOpen=LS.get("topicsOpen",true);
 /* ---------- reading list ---------- */
 async function exportBib(){
-  const items=LIB.filter(x=>(!F.libtag||(x.tags||[]).includes(F.libtag))); if(!items.length) return;
+  const items=LIB.filter(x=>(!F.libtag||(x.tags||[]).includes(F.libtag))&&(!F.libsec||x.section===F.libsec)); if(!items.length) return;
   toast(L("Preparing BibTeX…","A preparar o BibTeX…"));
   const ids=items.map(x=>x.id).filter(id=>/^W\d+$/.test(id)), full=new Map();
   try{ for(let i=0;i<ids.length;i+=50){ const r=await (await fetch(`https://api.openalex.org/works?filter=openalex:${ids.slice(i,i+50).join("|")}&per-page=50&select=id,doi,title,authorships,publication_year,primary_location,biblio,type`)).json(); for(const w of r.results||[]) full.set(String(w.id).split("/").pop(),w) } }catch(_){}
@@ -794,13 +794,15 @@ function vLista(){
   o+=`<div style="height:8px"></div>`+seg("lista",[["porler",L("To read","Por ler")+(LIB.filter(x=>!x.done).length?` (${LIB.filter(x=>!x.done).length})`:"")],["lidos",L("Read","Lidos")]]);
   const tagsAll=[...new Set(LIB.flatMap(x=>x.tags||[]))].sort();
   if(F.libtag&&!tagsAll.includes(F.libtag)) F.libtag="";
-  if(tagsAll.length) o+=`<div class="chips">${tagsAll.map(t=>`<button class="chip ${F.libtag===t?"on":""}" data-a="libtag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
   let items=LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&(!F.libtag||(x.tags||[]).includes(F.libtag)));
   if(LIB.length) o+=`<div class="tools"><button class="link" data-a="bibtex">${L("Export BibTeX","Exportar BibTeX")}</button></div>`;
   // your sections at a glance: tap one to see only it; "Organise" to reorder, rename or delete
   if(F.libsec&&!LIBSEC.includes(F.libsec)) F.libsec="";
-  const cnt=s=>LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&x.section===s).length;
+  const cnt=s=>LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&x.section===s&&(!F.libtag||(x.tags||[]).includes(F.libtag))).length;
   o+=`<div class="secbar"><span style="font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-right:4px">${L("Sections","Secções")}</span>${LIBSEC.length?`<button class="chip ${!F.libsec?"on":""}" data-a="libsec" data-sec="">${L("All","Todas")}</button>${LIBSEC.map(x=>`<button class="chip ${F.libsec===x?"on":""}" data-a="libsec" data-sec="${esc(x)}">${esc(x)}<em>${cnt(x)}</em></button>`).join("")}`:`<span class="hint" style="margin:0">${L("None yet.","Ainda nenhuma.")}</span>`}<button class="link" data-a="secman" style="margin-left:auto">${F.secman?L("Done","Feito"):L("Organise","Organizar")}</button></div>`;
+  // tags next to the sections, so the two combine (e.g. a section + "methods")
+  if(tagsAll.length){ const tc=t=>LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&(!F.libsec||x.section===F.libsec)&&(x.tags||[]).includes(t)).length;
+    o+=`<div class="secbar"><span style="font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-right:4px">${L("Tags","Etiquetas")}</span><button class="chip ${!F.libtag?"on":""}" data-a="libtag" data-tag="">${L("All","Todas")}</button>${tagsAll.map(t=>`<button class="chip ${F.libtag===t?"on":""}" data-a="libtag" data-tag="${esc(t)}"># ${esc(t)}<em>${tc(t)}</em></button>`).join("")}</div>` }
   if(F.secman) o+=`<div class="secman">${LIBSEC.map((x,i)=>`<div class="r"><b>${esc(x)}</b><em>${LIB.filter(y=>y.section===x).length}</em><button data-a="secup" data-i="${i}" ${i?"":"disabled"} aria-label="${L("Move up","Subir")}">↑</button><button data-a="secdown" data-i="${i}" ${i<LIBSEC.length-1?"":"disabled"} aria-label="${L("Move down","Descer")}">↓</button><button data-a="secrename" data-sec="${esc(x)}">${L("Rename","Renomear")}</button><button class="del" data-a="secdel" data-sec="${esc(x)}">${L("Delete","Apagar")}</button></div>`).join("")}<div class="r"><button class="link" data-a="secnew" style="padding:0">${L("+ New section","+ Nova secção")}</button></div></div>`;
   if(F.libsec) items=items.filter(x=>x.section===F.libsec);
   if(!items.length) return o+(F.lista==="lidos"?empty(I.check,L("Nothing read yet","Ainda nada lido"),L("Papers you mark as read move here.","Os artigos que marcas como lidos passam para aqui.")):empty(I.lib,L("Your list is empty","A lista está vazia"),L("Tap Read later on any paper, or search above to add one.","Toca em Ler depois num artigo, ou procura acima para adicionar.")));
@@ -1030,7 +1032,7 @@ document.addEventListener("click",e=>{
   if(a==="secdel"){ const old=t.dataset.sec; if(!confirm(L(`Delete the section "${old}"? Its papers stay in your list.`,`Apagar a secção "${old}"? Os artigos ficam na lista.`))) return; LIBSEC=LIBSEC.filter(x=>x!==old); LIB.forEach(x=>{ if(x.section===old) delete x.section }); saveLib("Delete section"); return render() }
   if(a==="addtag") return addTag(selected||$("#sheet").dataset.id);
   if(a==="untag"){ const id=selected||$("#sheet").dataset.id, it=libItem(id); if(it){ it.tags=(it.tags||[]).filter(x=>x!==t.dataset.tag); saveLib("Untag a paper"); refreshDetail(id); render() } return }
-  if(a==="libtag"){ F.libtag=F.libtag===t.dataset.tag?"":t.dataset.tag; return render() }
+  if(a==="libtag"){ F.libtag=t.dataset.tag&&F.libtag!==t.dataset.tag?t.dataset.tag:""; return render() }
   if(a==="bibtex") return exportBib();
   if(a==="dtab"){ const id=selected||$("#sheet").dataset.id; DTAB[id]=t.dataset.tab; return refreshDetail(id) }
   if(a==="gocites"){ F.citacoes="quem"; return go("citacoes") }
