@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import webpush from "web-push";
 import {
-  DAY, isoDay, cleanQ, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
+  DAY, isoDay, cleanQ, authList, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
   notifications, decryptSubscription, knownSet, saveKnown, invAbs,
   parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
@@ -84,7 +84,7 @@ async function profile() {
   // plain page numbers: cursor paging needs an API key, and 5 x 200 works is plenty
   let works = [];
   for (let page = 1; page <= 5; page++) {
-    const r = await oa("/works", { filter: `author.id:${feed.author.id}`, sort: "cited_by_count:desc", "per-page": 200, page, select: "id,doi,title,publication_year,cited_by_count,primary_location,type,abstract_inverted_index,referenced_works" });
+    const r = await oa("/works", { filter: `author.id:${feed.author.id}`, sort: "cited_by_count:desc", "per-page": 200, page, select: "id,doi,title,publication_year,cited_by_count,primary_location,type,abstract_inverted_index,referenced_works,authorships" });
     works = works.concat(r.results || []);
     if ((r.results || []).length < 200) break;
   }
@@ -92,6 +92,7 @@ async function profile() {
     id: shortId(w.id), title: (w.title || "Untitled").replace(/\s+/g, " "),
     doi: (w.doi || "").replace(/^https?:\/\/doi\.org\//, ""), year: w.publication_year,
     venue: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "",
+    authors: authList(w),
     cites: w.cited_by_count || 0, prev: prev.has(shortId(w.id)) ? prev.get(shortId(w.id)) : null,
   }));
   if (!feed.author.h) feed.author.h = hIndex(feed.myWorks.map(w => w.cites));
