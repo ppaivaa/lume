@@ -529,7 +529,7 @@ function vHoje(){
   const n=counts(), tot=n.artigos+n.citacoes+n.eventos;
   const parts=[n.artigos&&L(pl(n.artigos,"new paper","new papers"),pl(n.artigos,"artigo novo","artigos novos")),n.citacoes&&L(pl(n.citacoes,"new citation","new citations"),pl(n.citacoes,"citação nova","citações novas")),n.eventos&&L(pl(n.eventos,"new event","new events"),pl(n.eventos,"evento novo","eventos novos"))].filter(Boolean);
   o+=`<div class="hero"><div class="lead">${tot?parts.join(", ").replace(/, ([^,]*)$/,L(" and $1"," e $1"))+".":L("You're all caught up.","Está tudo em dia.")}</div>
-    <div class="sub">${feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):L("Waiting for the first check","À espera da primeira procura")}</div>
+    <div class="sub">${searching?L("Searching for new papers… (1–2 min)","A procurar artigos novos… (1–2 min)"):feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):L("Waiting for the first check","À espera da primeira procura")}</div>
     <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
   if(A) o+=metrics(A);
   const dl=events().filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,8);
@@ -813,8 +813,13 @@ async function refreshAll(){
   readNow.clear(); prevVisit=Date.now();
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) (await reg.getNotifications()).forEach(n=>n.close()) }catch(_){}
   await load();
+  // the daily search runs once a day; a pull also starts one if the last is over an hour old
+  const age=Date.now()-Date.parse(feed.updated||0);
+  if(token()&&repo()&&!searching&&!(age<36e5)){
+    try{ await gh(`/repos/${repo()}/actions/workflows/update.yml/dispatches`,{method:"POST",body:JSON.stringify({ref:"main"})}); searching=Date.now(); render(); pollForUpdate() }catch(_){}
+  }
   el.classList.remove("busy"); el.style.cssText=""; ptr.busy=false;
-  toast(L("Up to date","Atualizado"),1500);
+  toast(searching?L("Refreshed. Searching for new papers too…","Atualizado. A procurar também artigos novos…"):L("Up to date","Atualizado"),searching?3000:1500);
 }
 addEventListener("scroll",()=>$("#topbar").classList.toggle("scrolled",scrollY>40),{passive:true});
 
@@ -1054,10 +1059,11 @@ async function runNow(btn){
   catch(err){ toast(L("Couldn't start: ","Não foi possível começar: ")+err.message,5000) }
   btn.disabled=false;
 }
+let searching=0;
 function pollForUpdate(){
   const before=feed.updated||""; let n=0;
-  const tick=async()=>{ n++; try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const f=await r.json(); if((f.updated||"")!==before){ feed=f; LS.set("feed",feed); render(); return toast(L("Updated","Novidades atualizadas")) } } }catch(_){}
-    if(n<16) setTimeout(tick,20000) };
+  const tick=async()=>{ n++; try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const f=await r.json(); if((f.updated||"")!==before){ feed=f; searching=0; LS.set("feed",feed); render(); return toast(L("Updated","Novidades atualizadas")) } } }catch(_){}
+    if(n<16) setTimeout(tick,20000); else { searching=0; render() } };
   setTimeout(tick,45000);
 }
 
