@@ -42,9 +42,9 @@ test("first run is a baseline, later runs report new items", () => {
 
 test("notification texts", () => {
   const m = notifications({ papers: [{ title: "P1" }, { title: "P2" }], citations: [{ title: "C", venue: "JCTC" }], events: [], citeBumps: 0 });
-  assert.equal(m[0].title, "Nova citação de um artigo teu");
-  assert.equal(m[1].title, "2 artigos novos nos teus temas");
-  assert.equal(notifications({ papers: [], citations: [], events: [], citeBumps: 3 })[0].title, "3 novas citações");
+  assert.equal(m[0].title, "New citation of your work");
+  assert.equal(m[1].title, "2 new papers in your topics");
+  assert.equal(notifications({ papers: [], citations: [], events: [], citeBumps: 3, lang: "pt" })[0].title, "3 novas citações");
 });
 
 test("subscription encryption round trip", async () => {

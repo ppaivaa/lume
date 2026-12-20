@@ -30,7 +30,7 @@ export function toWork(w) {
   const src = w.primary_location && w.primary_location.source;
   return {
     id: shortId(w.id),
-    title: String(w.title || "Sem título").replace(/\s+/g, " ").trim(),
+    title: String(w.title || "Untitled").replace(/\s+/g, " ").trim(),
     doi: String(w.doi || "").replace(/^https?:\/\/doi\.org\//, ""),
     url: (w.primary_location && w.primary_location.landing_page_url) || "",
     date: w.publication_date || "",
@@ -120,32 +120,32 @@ export function hIndex(cites) {
 
 // ---- notification text -------------------------------------------------------
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-export function notifications({ papers, citations, events, citeBumps }) {
-  const out = [];
+const TEXT = {
+  en: {
+    oneCite: "New citation of your work", cites: n => plural(n, "new citation", "new citations"),
+    bumpBody: "Your papers were cited again.", papers: n => plural(n, "new paper", "new papers") + " in your topics",
+    events: n => plural(n, "new event", "new events"),
+  },
+  pt: {
+    oneCite: "Nova citação de um artigo teu", cites: n => plural(n, "nova citação", "novas citações"),
+    bumpBody: "Os teus artigos foram citados de novo.", papers: n => plural(n, "artigo novo", "artigos novos") + " nos teus temas",
+    events: n => plural(n, "evento novo", "eventos novos"),
+  },
+};
+export function notifications({ papers, citations, events, citeBumps, lang = "en" }) {
+  const T = TEXT[lang] || TEXT.en, out = [];
   if (citations.length) {
     const first = citations[0];
     out.push({
-      title: citations.length === 1 ? "Nova citação de um artigo teu" : plural(citations.length, "nova citação", "novas citações"),
+      title: citations.length === 1 ? T.oneCite : T.cites(citations.length),
       body: citations.length === 1 ? `«${first.title}»${first.venue ? " — " + first.venue : ""}` : citations.slice(0, 3).map(c => "• " + c.title).join("\n"),
       tag: "citations", url: "./#citacoes",
     });
   } else if (citeBumps > 0) {
-    out.push({ title: plural(citeBumps, "nova citação", "novas citações"), body: "Os teus artigos foram citados de novo.", tag: "citations", url: "./#citacoes" });
+    out.push({ title: T.cites(citeBumps), body: T.bumpBody, tag: "citations", url: "./#citacoes" });
   }
-  if (papers.length) {
-    out.push({
-      title: plural(papers.length, "artigo novo", "artigos novos") + " nos teus temas",
-      body: papers.slice(0, 3).map(p => "• " + p.title).join("\n"),
-      tag: "papers", url: "./#artigos",
-    });
-  }
-  if (events.length) {
-    out.push({
-      title: plural(events.length, "evento novo", "eventos novos"),
-      body: events.slice(0, 3).map(e => `• ${e.acronym}${e.where ? " · " + e.where : ""}`).join("\n"),
-      tag: "events", url: "./#eventos",
-    });
-  }
+  if (papers.length) out.push({ title: T.papers(papers.length), body: papers.slice(0, 3).map(p => "• " + p.title).join("\n"), tag: "papers", url: "./#artigos" });
+  if (events.length) out.push({ title: T.events(events.length), body: events.slice(0, 3).map(e => `• ${e.acronym}${e.where ? " · " + e.where : ""}`).join("\n"), tag: "events", url: "./#eventos" });
   return out;
 }
 

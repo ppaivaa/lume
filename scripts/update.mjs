@@ -82,7 +82,7 @@ async function profile() {
     if ((r.results || []).length < 200) break;
   }
   feed.myWorks = works.map(w => ({
-    id: shortId(w.id), title: (w.title || "Sem título").replace(/\s+/g, " "),
+    id: shortId(w.id), title: (w.title || "Untitled").replace(/\s+/g, " "),
     doi: (w.doi || "").replace(/^https?:\/\/doi\.org\//, ""), year: w.publication_year,
     venue: (w.primary_location && w.primary_location.source && w.primary_location.source.display_name) || "",
     cites: w.cited_by_count || 0, prev: prev.has(shortId(w.id)) ? prev.get(shortId(w.id)) : null,
@@ -235,7 +235,7 @@ const prof = await step("profile", profile);
 const newCites = (await step("citations", citations)) || [];
 const newPapers = (await step("papers", papers)) || [];
 const newEvents = (await step("events", events)) || [];
-const msgs = notifications({ papers: newPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0 });
+const msgs = notifications({ papers: newPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0, lang: config.lang || "en" });
 
 feed.updated = new Date(now).toISOString();
 feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, errors });

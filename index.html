@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lume</title>
-<meta name="description" content="Alertas de artigos, citações e conferências">
+<meta name="description" content="Alerts for new papers, citations and conferences">
 <meta name="theme-color" content="#F4F4F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -255,7 +255,7 @@ h2.sec button{border:0;background:none;color:var(--accent);font-size:14px;font-w
 <div class="app">
   <aside class="side" id="side"></aside>
   <main><div class="col">
-    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><button class="round" data-a="settings" aria-label="Definições"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></div>
+    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><button class="round" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></div>
     <div id="view"></div>
   </div></main>
   <aside class="detail-pane" id="pane"></aside>
@@ -270,14 +270,19 @@ h2.sec button{border:0;background:none;color:var(--accent);font-size:14px;font-w
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DAY=864e5, today=()=>new Date().toISOString().slice(0,10);
-const fmtN=n=>Number(n||0).toLocaleString("pt-PT");
-const MON=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-const MONL=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const fmtN=n=>Number(n||0).toLocaleString(LANG==="pt"?"pt-PT":"en-GB");
+/* language: English by default, Portuguese as an option (Settings) */
+const LANG=(()=>{try{return JSON.parse(localStorage.getItem("lume.lang"))||"en"}catch(_){return "en"}})();
+const L=(en,pt)=>LANG==="pt"?pt:en;
+const LOC=L("en-GB","pt-PT");
+document.documentElement.lang=L("en","pt-PT");
+const MON=L(["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"]);
+const MONL=L(["January","February","March","April","May","June","July","August","September","October","November","December"],["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]);
 function fmtDate(s){ if(!s) return ""; const [y,m,d]=s.split("-").map(Number); return `${d} ${MON[m-1]} ${y}` }
 function shortDate(s){ if(!s) return ""; const [y,m,d]=s.split("-").map(Number); return y===new Date().getFullYear()?`${d} ${MON[m-1]}`:`${d} ${MON[m-1]} ${y}` }
-function ago(t){ const m=Math.round((Date.now()-t)/6e4); if(m<60) return m<=1?"agora mesmo":`há ${m} min`; const h=Math.round(m/60); if(h<24) return `há ${h} h`; const d=Math.round(h/24); return d===1?"ontem":`há ${d} dias` }
+function ago(t){ const m=Math.round((Date.now()-t)/6e4); if(m<60) return m<=1?L("just now","agora mesmo"):L(`${m} min ago`,`há ${m} min`); const h=Math.round(m/60); if(h<24) return L(`${h} h ago`,`há ${h} h`); const d=Math.round(h/24); return d===1?L("yesterday","ontem"):L(`${d} days ago`,`há ${d} dias`) }
 function daysTo(s){ return Math.round((new Date(s+"T00:00:00")-new Date(new Date().toDateString()))/DAY) }
-function until(s){ const d=daysTo(s); return d<0?"já passou":d===0?"hoje":d===1?"amanhã":`em ${d} dias` }
+function until(s){ const d=daysTo(s); return d<0?L("closed","já passou"):d===0?L("today","hoje"):d===1?L("tomorrow","amanhã"):L(`in ${d} days`,`em ${d} dias`) }
 const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
 function toast(msg,ms=2600){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("on"),ms) }
 
@@ -302,7 +307,7 @@ const repo=()=>LS.get("repo","")||repoGuess();
 const token=()=>LS.get("token","");
 async function gh(path,opt={}){
   const r=await fetch("https://api.github.com"+path,{...opt,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token(),"X-GitHub-Api-Version":"2022-11-28",...(opt.headers||{})}});
-  if(!r.ok){ const t=await r.text(); throw new Error(r.status===401?"o token não é válido ou expirou":r.status===403||r.status===404?"o token não tem acesso a este repositório":`GitHub respondeu ${r.status}: ${t.slice(0,120)}`) }
+  if(!r.ok){ const t=await r.text(); throw new Error(r.status===401?L("the token is invalid or has expired","o token não é válido ou expirou"):r.status===403||r.status===404?L("the token has no access to this repository","o token não tem acesso a este repositório"):L(`GitHub answered ${r.status}`,`GitHub respondeu ${r.status}`)+`: ${t.slice(0,120)}`) }
   return r.status===204?null:r.json();
 }
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
@@ -342,7 +347,7 @@ const I={
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
 };
-const TABS=[["hoje","Hoje"],["artigos","Artigos"],["citacoes","Citações"],["eventos","Eventos"]];
+const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")]];
 const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM"};
 
 /* ---------- pieces ---------- */
@@ -351,7 +356,7 @@ function row(x){
   const k=kindOf(x);
   if(k==="event") return eventRow(x);
   const c=k==="paper"?colorOf((x.topics||[])[0]||""):"var(--warm)";
-  const note=k==="cite"&&(x.cited||[]).length?`<div class="note">Cita <i>${esc(x.cited[0].title)}</i>${x.cited.length>1?` e mais ${x.cited.length-1}`:""}</div>`:"";
+  const note=k==="cite"&&(x.cited||[]).length?`<div class="note">${L("Cites","Cita")} <i>${esc(x.cited[0].title)}</i>${x.cited.length>1?L(` and ${x.cited.length-1} more`,` e mais ${x.cited.length-1}`):""}</div>`:"";
   return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}">
     <span class="lead-dot" style="background:${unread(x)?c:"transparent"}"></span>
     <div class="body">
@@ -359,16 +364,16 @@ function row(x){
       <div class="t">${esc(x.title)}</div>
       <div class="a">${esc(x.authors||"")}</div>${note}
     </div>
-    <div class="trail">${isNew(x)?'<span class="unread" title="Novo"></span>':""}${S.saved[x.id]?`<span class="star">${I.star}</span>`:""}${x.self?'<span class="pill">auto</span>':""}</div>
+    <div class="trail">${isNew(x)?'<span class="unread" title="${L("New","Novo")}"></span>':""}${S.saved[x.id]?`<span class="star">${I.star}</span>`:""}${x.self?'<span class="pill">auto</span>':""}</div>
   </div>`;
 }
-function datebox(s){ if(!s) return `<div class="datebox"><span class="m" style="color:var(--ink3)">data</span><span class="d">–</span></div>`; const [,m,d]=s.split("-").map(Number); return `<div class="datebox"><span class="m">${MON[m-1]}</span><span class="d">${d}</span></div>` }
-function deadlinePill(e){ if(!e.deadline) return ""; const d=daysTo(e.deadline); if(d<0) return ""; return `<span class="pill ${d<=14?"warm":"accent"}">Submissão ${until(e.deadline)}</span>` }
+function datebox(s){ if(!s) return `<div class="datebox"><span class="m" style="color:var(--ink3)">${L("date","data")}</span><span class="d">–</span></div>`; const [,m,d]=s.split("-").map(Number); return `<div class="datebox"><span class="m">${MON[m-1]}</span><span class="d">${d}</span></div>` }
+function deadlinePill(e){ if(!e.deadline) return ""; const d=daysTo(e.deadline); if(d<0) return ""; return `<span class="pill ${d<=14?"warm":"accent"}">${L("Submission","Submissão")} ${until(e.deadline)}</span>` }
 function eventRow(e){
   return `<div class="row ${selected===e.id?"sel":""}" data-id="${esc(e.id)}">${datebox(e.start)}
     <div class="body"><div class="t" style="-webkit-line-clamp:1">${esc(e.acronym)}</div>
       <div class="a">${esc(e.name)}</div>
-      <div class="meta" style="margin:6px 0 0">${deadlinePill(e)}<span class="src">${esc(e.where||"Local por anunciar")}</span></div></div>
+      <div class="meta" style="margin:6px 0 0">${deadlinePill(e)}<span class="src">${esc(e.where||L("Venue TBA","Local por anunciar"))}</span></div></div>
     <div class="trail">${isNew(e)?'<span class="unread"></span>':""}${S.saved[e.id]?`<span class="star">${I.star}</span>`:""}</div></div>`;
 }
 const list=items=>`<div class="list">${items.map(row).join("")}</div>`;
@@ -386,90 +391,90 @@ function metrics(A){
   const dC=base?A.cites-base.cites:0;
   const yrs=(A.byYear||[]).slice(-8).map(y=>y.cites);
   return `<div class="metrics">
-    <div class="metric"><div class="k">Citações</div><div class="v">${fmtN(A.cites)}</div><div class="d">${dC>0?`+${dC} esta semana`:""}</div>${spark(yrs)}</div>
-    <div class="metric"><div class="k">Índice h</div><div class="v">${A.h||0}</div><div class="d">${A.i10?`<span style="color:var(--ink3);font-weight:500">i10: ${A.i10}</span>`:""}</div></div>
-    <div class="metric"><div class="k">Trabalhos</div><div class="v">${fmtN(A.works)}</div><div class="d"></div></div></div>`;
+    <div class="metric"><div class="k">${L("Citations","Citações")}</div><div class="v">${fmtN(A.cites)}</div><div class="d">${dC>0?L(`+${dC} this week`,`+${dC} esta semana`):""}</div>${spark(yrs)}</div>
+    <div class="metric"><div class="k">${L("h-index","Índice h")}</div><div class="v">${A.h||0}</div><div class="d">${A.i10?`<span style="color:var(--ink3);font-weight:500">i10: ${A.i10}</span>`:""}</div></div>
+    <div class="metric"><div class="k">${L("Works","Trabalhos")}</div><div class="v">${fmtN(A.works)}</div><div class="d"></div></div></div>`;
 }
 function statusLine(){
   const r=(feed.runs||[]).slice(-1)[0];
-  const err=r&&r.errors&&r.errors.length?` · ${pl(r.errors.length,"aviso","avisos")} na última procura`:"";
-  return feed.updated?`<p class="status">Atualizado ${ago(Date.parse(feed.updated))}${err}</p>`:"";
+  const err=r&&r.errors&&r.errors.length?L(` · ${pl(r.errors.length,"warning","warnings")} in the last check`,` · ${pl(r.errors.length,"aviso","avisos")} na última procura`):"";
+  return feed.updated?`<p class="status">${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}${err}</p>`:"";
 }
 
 /* ---------- views ---------- */
 function vHoje(){
   const A=feed.author, first=A&&A.name?A.name.split(" ")[0]:"";
-  const h=new Date().getHours(), hi=h<6?"Boa noite":h<12?"Bom dia":h<20?"Boa tarde":"Boa noite";
-  let o=titleBlock(new Date().toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi);
-  if(needsSetup()) return o+`<div class="hero"><div class="lead">Artigos, citações e conferências, num só sítio.</div><div class="sub">Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">Começar →</b></button></div></div>`;
+  const h=new Date().getHours(), hi=h<5?L("Good evening","Boa noite"):h<12?L("Good morning","Bom dia"):h<18?L("Good afternoon","Boa tarde"):L("Good evening","Boa noite");
+  let o=titleBlock(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi);
+  if(needsSetup()) return o+`<div class="hero"><div class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</div><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">${L("Get started →","Começar →")}</b></button></div></div>`;
   const n=counts(), tot=n.artigos+n.citacoes+n.eventos;
-  const parts=[n.artigos&&pl(n.artigos,"artigo novo","artigos novos"),n.citacoes&&pl(n.citacoes,"citação nova","citações novas"),n.eventos&&pl(n.eventos,"evento novo","eventos novos")].filter(Boolean);
-  o+=`<div class="hero"><div class="lead">${tot?parts.join(", ").replace(/, ([^,]*)$/," e $1")+".":"Está tudo em dia."}</div>
-    <div class="sub">${feed.updated?`Última procura ${ago(Date.parse(feed.updated))}`:"À espera da primeira procura"}</div>
-    <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>artigos</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>citações</span></button><button data-go="eventos"><b>${n.eventos}</b><span>eventos</span></button></div></div>`;
+  const parts=[n.artigos&&L(pl(n.artigos,"new paper","new papers"),pl(n.artigos,"artigo novo","artigos novos")),n.citacoes&&L(pl(n.citacoes,"new citation","new citations"),pl(n.citacoes,"citação nova","citações novas")),n.eventos&&L(pl(n.eventos,"new event","new events"),pl(n.eventos,"evento novo","eventos novos"))].filter(Boolean);
+  o+=`<div class="hero"><div class="lead">${tot?parts.join(", ").replace(/, ([^,]*)$/,L(" and $1"," e $1"))+".":L("You're all caught up.","Está tudo em dia.")}</div>
+    <div class="sub">${feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):L("Waiting for the first check","À espera da primeira procura")}</div>
+    <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
   if(A) o+=metrics(A);
   const dl=events().filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,8);
-  if(dl.length) o+=`<h2 class="sec">Prazos a fechar<button data-go="eventos">Ver todos</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||"Local por anunciar")}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
+  if(dl.length) o+=`<h2 class="sec">${L("Deadlines coming up","Prazos a fechar")}<button data-go="eventos">${L("See all","Ver todos")}</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||L("Venue TBA","Local por anunciar"))}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
   const toRead=papers().filter(unread).slice(0,5);
-  if(toRead.length) o+=`<h2 class="sec">Para ler<button data-go="artigos">Ver todos</button></h2>`+list(toRead);
+  if(toRead.length) o+=`<h2 class="sec">${L("To read","Para ler")}<button data-go="artigos">${L("See all","Ver todos")}</button></h2>`+list(toRead);
   const lc=cites().filter(c=>!c.self).slice(0,3);
-  if(lc.length) o+=`<h2 class="sec">Citaram-te<button data-go="citacoes">Ver todas</button></h2>`+list(lc);
+  if(lc.length) o+=`<h2 class="sec">${L("Cited you","Citaram-te")}<button data-go="citacoes">${L("See all","Ver todas")}</button></h2>`+list(lc);
   const sv=[...papers(),...cites(),...events()].filter(x=>S.saved[x.id]).slice(0,5);
-  if(sv.length) o+=`<h2 class="sec">Guardados</h2>`+list(sv);
+  if(sv.length) o+=`<h2 class="sec">${L("Saved","Guardados")}</h2>`+list(sv);
   return o+statusLine();
 }
 function seg(key,opts){ return `<div class="seg" data-f="${key}">${opts.map(([k,l])=>`<button data-k="${k}" class="${F[key]===k?"on":""}">${l}</button>`).join("")}</div>` }
 function topicCounts(){ const m=new Map(); for(const p of papers()) for(const t of p.topics||[]) m.set(t,(m.get(t)||0)+(unread(p)?1:0)); return m }
 function vArtigos(){
-  let L=papers();
+  let P=papers();
   const topics=[...topicCounts().keys()];
   if(F.topic&&!topics.includes(F.topic)) F.topic="";
-  if(F.artigos==="porler") L=L.filter(unread);
-  if(F.artigos==="guardados") L=L.filter(p=>S.saved[p.id]);
-  if(F.topic) L=L.filter(p=>(p.topics||[]).includes(F.topic));
-  let o=titleBlock(F.topic||"Nos teus temas","Artigos")+seg("artigos",[["porler","Por ler"],["todos","Todos"],["guardados","Guardados"]]);
-  if(topics.length>1) o+=`<div class="chips topics"><button class="chip ${!F.topic?"on":""}" data-topic="">Todos</button>${topics.map(t=>`<button class="chip ${F.topic===t?"on":""}" data-topic="${esc(t)}"><span class="dot" style="background:${colorOf(t)}"></span>${esc(t)}</button>`).join("")}</div>`;
-  if(!L.length) return o+(needsSetup()?empty(I.artigos,"Sem temas ainda","Escolhe os teus temas para começar.",'<button class="btn primary" data-a="settings">Escolher temas</button>'):F.artigos==="porler"?empty(I.hoje,"Leste tudo","Os artigos novos chegam aqui todas as manhãs."):F.artigos==="guardados"?empty(I.starO,"Nada guardado","Guarda um artigo para o encontrares aqui."):empty(I.artigos,"Sem artigos","Ainda não há artigos para mostrar."));
-  if(F.artigos==="porler"&&L.length>3) o+=`<div class="tools"><button class="link" data-a="readall">Marcar tudo como lido</button></div>`;
-  return o+list(L.slice(0,200))+statusLine();
+  if(F.artigos==="porler") P=P.filter(unread);
+  if(F.artigos==="guardados") P=P.filter(p=>S.saved[p.id]);
+  if(F.topic) P=P.filter(p=>(p.topics||[]).includes(F.topic));
+  let o=titleBlock(F.topic||L("In your topics","Nos teus temas"),L("Papers","Artigos"))+seg("artigos",[["porler",L("To read","Por ler")],["todos",L("All","Todos")],["guardados",L("Saved","Guardados")]]);
+  if(topics.length>1) o+=`<div class="chips topics"><button class="chip ${!F.topic?"on":""}" data-topic="">${L("All","Todos")}</button>${topics.map(t=>`<button class="chip ${F.topic===t?"on":""}" data-topic="${esc(t)}"><span class="dot" style="background:${colorOf(t)}"></span>${esc(t)}</button>`).join("")}</div>`;
+  if(!P.length) return o+(needsSetup()?empty(I.artigos,L("No topics yet","Sem temas ainda"),L("Choose your topics to get started.","Escolhe os teus temas para começar."),`<button class="btn primary" data-a="settings">${L("Choose topics","Escolher temas")}</button>`):F.artigos==="porler"?empty(I.hoje,L("All read","Leste tudo"),L("New papers arrive here every morning.","Os artigos novos chegam aqui todas as manhãs.")):F.artigos==="guardados"?empty(I.starO,L("Nothing saved","Nada guardado"),L("Save a paper to find it here.","Guarda um artigo para o encontrares aqui.")):empty(I.artigos,L("No papers","Sem artigos"),L("There are no papers to show yet.","Ainda não há artigos para mostrar.")));
+  if(F.artigos==="porler"&&P.length>3) o+=`<div class="tools"><button class="link" data-a="readall">${L("Mark all as read","Marcar tudo como lido")}</button></div>`;
+  return o+list(P.slice(0,200))+statusLine();
 }
 function vCitacoes(){
   const A=feed.author;
-  let o=titleBlock(A?A.name:"O teu perfil","Citações");
-  if(!A) return o+empty(I.citacoes,"Liga o teu ORCID","Vês quem cita os teus trabalhos e recebes um aviso a cada citação nova.",'<button class="btn primary" data-a="settings">Ligar ORCID</button>');
+  let o=titleBlock(A?A.name:L("Your profile","O teu perfil"),L("Citations","Citações"));
+  if(!A) return o+empty(I.citacoes,L("Connect your ORCID","Liga o teu ORCID"),L("See who cites your work and get an alert for every new citation.","Vês quem cita os teus trabalhos e recebes um aviso a cada citação nova."),`<button class="btn primary" data-a="settings">${L("Connect ORCID","Ligar ORCID")}</button>`);
   o+=metrics(A);
   const yrs=(A.byYear||[]).slice(-10), max=Math.max(1,...yrs.map(y=>y.cites)), cy=new Date().getFullYear();
-  if(yrs.length) o+=`<div class="chartcard"><div class="k">Citações por ano</div><div class="bars">${yrs.map(y=>`<div class="${y.year===cy?"cur":""}" style="height:${Math.max(3,y.cites/max*100)}%"><b>${y.cites||""}</b><span>${String(y.year).slice(2)}</span></div>`).join("")}</div></div>`;
-  o+=`<div style="height:18px"></div>`+seg("citacoes",[["quem","Quem te citou"],["meus","Os teus artigos"]]);
+  if(yrs.length) o+=`<div class="chartcard"><div class="k">${L("Citations per year","Citações por ano")}</div><div class="bars">${yrs.map(y=>`<div class="${y.year===cy?"cur":""}" style="height:${Math.max(3,y.cites/max*100)}%"><b>${y.cites||""}</b><span>${String(y.year).slice(2)}</span></div>`).join("")}</div></div>`;
+  o+=`<div style="height:18px"></div>`+seg("citacoes",[["quem",L("Who cited you","Quem te citou")],["meus",L("Your papers","Os teus artigos")]]);
   if(F.citacoes==="meus"){
     const W=feed.myWorks||[];
-    if(!W.length) return o+empty(I.artigos,"Sem trabalhos","Não encontrei trabalhos teus no OpenAlex.");
+    if(!W.length) return o+empty(I.artigos,L("No works","Sem trabalhos"),L("No works of yours were found in OpenAlex.","Não encontrei trabalhos teus no OpenAlex."));
     return o+`<div class="list">${W.slice(0,150).map(w=>{const d=w.prev==null?0:w.cites-w.prev;return `<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener"`:""}><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.year].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div></div><div class="trail"><span class="pill accent">${fmtN(w.cites)}</span>${d>0?`<span class="pill green">+${d}</span>`:""}</div></a>`}).join("")}</div>`;
   }
-  const L=cites();
-  return o+(L.length?list(L.slice(0,200)):empty(I.citacoes,"Sem citações recentes","Avisamos-te quando surgir uma."))+statusLine();
+  const C=cites();
+  return o+(C.length?list(C.slice(0,200)):empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+statusLine();
 }
 function vEventos(){
-  let L=events();
-  if(F.eventos==="prazos") L=L.filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline));
-  if(F.eventos==="guardados") L=L.filter(e=>S.saved[e.id]);
-  let o=titleBlock("Conferências e workshops","Eventos")+seg("eventos",[["proximos","Próximos"],["prazos","Com prazo"],["guardados","Guardados"]]);
-  if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,"Sem palavras-chave","Escolhe palavras-chave para procurar conferências.",'<button class="btn primary" data-a="settings">Escolher</button>');
-  if(!L.length) return o+empty(I.eventos,"Nada por agora","Quando surgirem eventos da tua área, aparecem aqui.");
-  const srcs=[...new Set(L.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
-  if(F.eventos!=="proximos") return o+list(L)+`<p class="status">Fontes: ${esc(srcs)}</p>`;
+  let E=events();
+  if(F.eventos==="prazos") E=E.filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  if(F.eventos==="guardados") E=E.filter(e=>S.saved[e.id]);
+  let o=titleBlock(L("Conferences and workshops","Conferências e workshops"),L("Events","Eventos"))+seg("eventos",[["proximos",L("Upcoming","Próximos")],["prazos",L("Open calls","Com prazo")],["guardados",L("Saved","Guardados")]]);
+  if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,L("No keywords","Sem palavras-chave"),L("Choose keywords to search for conferences.","Escolhe palavras-chave para procurar conferências."),`<button class="btn primary" data-a="settings">${L("Choose","Escolher")}</button>`);
+  if(!E.length) return o+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
+  const srcs=[...new Set(E.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
+  if(F.eventos!=="proximos") return o+list(E)+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
   let cur="", chunk=[];
-  const flush=()=>{ if(chunk.length){ o+=`<div class="month">${cur==="tbd"?"Data por anunciar":MONL[+cur.slice(5)-1]+" "+cur.slice(0,4)}</div>`+list(chunk); chunk=[] } };
-  for(const e of L){ const k=e.start?e.start.slice(0,7):"tbd"; if(k!==cur){ flush(); cur=k } chunk.push(e) }
+  const flush=()=>{ if(chunk.length){ o+=`<div class="month">${cur==="tbd"?L("Date TBA","Data por anunciar"):MONL[+cur.slice(5)-1]+" "+cur.slice(0,4)}</div>`+list(chunk); chunk=[] } };
+  for(const e of E){ const k=e.start?e.start.slice(0,7):"tbd"; if(k!==cur){ flush(); cur=k } chunk.push(e) }
   flush();
-  return o+`<p class="status">Fontes: ${esc(srcs)}</p>`;
+  return o+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
 }
 function sidebar(){
   const n=counts(), tc=topicCounts();
   return `<div class="brand"><img src="icons/icon-192.png" alt="">Lume</div>
     ${TABS.map(([k,l])=>`<button class="nav ${view===k?"on":""}" data-v="${k}">${I[k]}<span>${l}</span>${n[k]?`<span class="badge">${n[k]}</span>`:""}</button>`).join("")}
-    ${tc.size?`<h6>Temas</h6>${[...tc].map(([t,c])=>`<button class="topic ${view==="artigos"&&F.topic===t?"on":""}" data-side-topic="${esc(t)}"><span class="dot" style="background:${colorOf(t)}"></span><span>${esc(t)}</span>${c?`<em>${c}</em>`:""}</button>`).join("")}`:""}
-    <div class="foot">${feed.updated?`Atualizado ${ago(Date.parse(feed.updated))}`:""}</div>`;
+    ${tc.size?`<h6>${L("Topics","Temas")}</h6>${[...tc].map(([t,c])=>`<button class="topic ${view==="artigos"&&F.topic===t?"on":""}" data-side-topic="${esc(t)}"><span class="dot" style="background:${colorOf(t)}"></span><span>${esc(t)}</span>${c?`<em>${c}</em>`:""}</button>`).join("")}`:""}
+    <div class="foot">${feed.updated?`${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}`:""}</div>`;
 }
 function render(){
   const V={hoje:vHoje,artigos:vArtigos,citacoes:vCitacoes,eventos:vEventos}[view]||vHoje;
@@ -490,29 +495,29 @@ function detailHTML(x){
     const d=x.deadline&&daysTo(x.deadline)>=0;
     return `<div class="d-kicker"><span class="pill">${esc(SOURCES[x.source||"wikicfp"]||x.source)}</span>${deadlinePill(x)}</div>
       <h2 class="d-title">${esc(x.acronym)}</h2><div class="d-auth">${esc(x.name)}</div>
-      <dl class="facts"><dt>Quando</dt><dd>${esc(x.start?(x.end&&x.end!==x.start?`${fmtDate(x.start)} – ${fmtDate(x.end)}`:fmtDate(x.start)):"Por anunciar")}</dd>
-        <dt>Onde</dt><dd>${esc(x.where||"Por anunciar")}</dd>
-        ${x.deadline?`<dt>Prazo</dt><dd>${esc(fmtDate(x.deadline))}${d?` (${until(x.deadline)})`:""}</dd>`:""}</dl>
-      <div class="d-actions"><a class="btn primary wide" href="${esc(x.url)}" target="_blank" rel="noopener" data-a="read">${I.open}Página do evento</a>
-        ${x.start||x.deadline?`<button class="btn" data-a="ics">${I.cal}Calendário</button>`:""}
-        <button class="btn" data-a="save">${S.saved[x.id]?I.star+"Guardado":I.starO+"Guardar"}</button>
-        <button class="btn ${x.start||x.deadline?"wide":""}" data-a="hide">${I.archive}Arquivar</button></div>`;
+      <dl class="facts"><dt>${L("When","Quando")}</dt><dd>${esc(x.start?(x.end&&x.end!==x.start?`${fmtDate(x.start)} – ${fmtDate(x.end)}`:fmtDate(x.start)):L("TBA","Por anunciar"))}</dd>
+        <dt>${L("Where","Onde")}</dt><dd>${esc(x.where||L("TBA","Por anunciar"))}</dd>
+        ${x.deadline?`<dt>${L("Deadline","Prazo")}</dt><dd>${esc(fmtDate(x.deadline))}${d?` (${until(x.deadline)})`:""}</dd>`:""}</dl>
+      <div class="d-actions"><a class="btn primary wide" href="${esc(x.url)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Event page","Página do evento")}</a>
+        ${x.start||x.deadline?`<button class="btn" data-a="ics">${I.cal}${L("Calendar","Calendário")}</button>`:""}
+        <button class="btn" data-a="save">${S.saved[x.id]?I.star+L("Saved","Guardado"):I.starO+L("Save","Guardar")}</button>
+        <button class="btn ${x.start||x.deadline?"wide":""}" data-a="hide">${I.archive}${L("Archive","Arquivar")}</button></div>`;
   }
   const tags=[...(x.topics||[]).map(t=>`<span class="pill" style="color:${colorOf(t)};background:color-mix(in srgb,${colorOf(t)} 13%,transparent)">${esc(t)}</span>`),
-    x.type==="preprint"?'<span class="pill">Preprint</span>':"",x.type==="review"?'<span class="pill">Revisão</span>':"",x.oa?'<span class="pill green">Acesso aberto</span>':"",x.self?'<span class="pill">Autocitação</span>':""].join("");
+    x.type==="preprint"?'<span class="pill">Preprint</span>':"",x.type==="review"?`<span class="pill">${L("Review","Revisão")}</span>`:"",x.oa?`<span class="pill green">${L("Open access","Acesso aberto")}</span>`:"",x.self?`<span class="pill">${L("Self-citation","Autocitação")}</span>`:""].join("");
   return `<div class="d-kicker">${tags}</div>
     <h2 class="d-title">${esc(x.title)}</h2>
     <div class="d-auth">${esc(x.authors||"")}</div>
-    <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?pl(x.cites,"citação","citações"):""].filter(Boolean).join(" · "))}</div>
-    ${k==="cite"&&(x.cited||[]).length?`<div class="d-box"><small>Cita ${x.cited.length>1?"os teus artigos":"o teu artigo"}</small>${x.cited.map(c=>esc(c.title)).join("<br>")}</div>`:""}
-    ${x.abs?`<p class="d-abs">${esc(x.abs)}${x.abs.length>=900?"…":""}</p>`:k==="paper"?`<p class="d-abs none">Sem resumo disponível.</p>`:""}
-    <div class="d-actions">${link?`<a class="btn primary wide" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}Abrir artigo</a>`:""}
-      <button class="btn" data-a="save">${S.saved[x.id]?I.star+"Guardado":I.starO+"Guardar"}</button>
-      <button class="btn" data-a="hide">${I.archive}Arquivar</button>
-      ${x.doi?`<button class="btn wide" data-a="copy">${I.copy}Copiar DOI</button>`:""}</div>`;
+    <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
+    ${k==="cite"&&(x.cited||[]).length?`<div class="d-box"><small>${x.cited.length>1?L("Cites your papers","Cita os teus artigos"):L("Cites your paper","Cita o teu artigo")}</small>${x.cited.map(c=>esc(c.title)).join("<br>")}</div>`:""}
+    ${x.abs?`<p class="d-abs">${esc(x.abs)}${x.abs.length>=900?"…":""}</p>`:k==="paper"?`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`:""}
+    <div class="d-actions">${link?`<a class="btn primary wide" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}
+      <button class="btn" data-a="save">${S.saved[x.id]?I.star+L("Saved","Guardado"):I.starO+L("Save","Guardar")}</button>
+      <button class="btn" data-a="hide">${I.archive}${L("Archive","Arquivar")}</button>
+      ${x.doi?`<button class="btn wide" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}</div>`;
 }
-function renderPane(){ const x=selected&&byId(selected); $("#pane").innerHTML=x?`<div class="inner">${detailHTML(x)}</div>`:`<div class="placeholder">Escolhe um artigo ou evento para o ler aqui.</div>` }
-function sheetDetail(id){ const sh=$("#sheet"); sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><span></span><button class="round" data-close aria-label="Fechar">${I.close}</button></div>${detailHTML(byId(id))}` }
+function renderPane(){ const x=selected&&byId(selected); $("#pane").innerHTML=x?`<div class="inner">${detailHTML(x)}</div>`:`<div class="placeholder">${L("Pick a paper or event to read it here.","Escolhe um artigo ou evento para o ler aqui.")}</div>` }
+function sheetDetail(id){ const sh=$("#sheet"); sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><span></span><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>${detailHTML(byId(id))}` }
 function openDetail(id){
   selected=id; S.read[id]=1; saveS();
   if(wide()){ render(); return }
@@ -527,9 +532,9 @@ function act(a,id){
   const x=byId(id); if(!x) return;
   if(a==="read"){ S.read[id]=1; saveS(); return }
   if(a==="ics") return downloadIcs(x);
-  if(a==="copy"){ navigator.clipboard&&navigator.clipboard.writeText(x.doi).then(()=>toast("DOI copiado")); return }
-  if(a==="save"){ S.saved[id]?delete S.saved[id]:S.saved[id]=1; S.read[id]=1; saveS(); toast(S.saved[id]?"Guardado":"Removido dos guardados") }
-  if(a==="hide"){ S.hidden[id]=1; delete S.saved[id]; saveS(); toast("Arquivado"); if(selected===id){ selected=null; if($("#sheet").classList.contains("on")) return closeSheet() } }
+  if(a==="copy"){ navigator.clipboard&&navigator.clipboard.writeText(x.doi).then(()=>toast(L("DOI copied","DOI copiado"))); return }
+  if(a==="save"){ S.saved[id]?delete S.saved[id]:S.saved[id]=1; S.read[id]=1; saveS(); toast(S.saved[id]?L("Saved","Guardado"):L("Removed from saved","Removido dos guardados")) }
+  if(a==="hide"){ S.hidden[id]=1; delete S.saved[id]; saveS(); toast(L("Archived","Arquivado")); if(selected===id){ selected=null; if($("#sheet").classList.contains("on")) return closeSheet() } }
   render();
   const sh=$("#sheet"); if(sh.dataset.mode==="detail"&&sh.classList.contains("on")&&!S.hidden[id]) sheetDetail(id);
 }
@@ -545,7 +550,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.sideTopic!==undefined){ F.topic=F.topic===t.dataset.sideTopic&&view==="artigos"?"":t.dataset.sideTopic; F.artigos="todos"; return go("artigos") }
   const a=t.dataset.a;
   if(a==="settings") return openSettings();
-  if(a==="readall"){ papers().forEach(p=>S.read[p.id]=1); saveS(); render(); return toast("Tudo marcado como lido") }
+  if(a==="readall"){ papers().forEach(p=>S.read[p.id]=1); saveS(); render(); return toast(L("All marked as read","Tudo marcado como lido")) }
   if(a) return act(a,selected||$("#sheet").dataset.id);
   if(t.dataset.id) return openDetail(t.dataset.id);
 });
@@ -559,7 +564,7 @@ document.addEventListener("pointermove",e=>{
   if(!s.lock){ if(Math.abs(dx)>10||Math.abs(dy)>10) s.lock=Math.abs(dx)>Math.abs(dy)?"x":"y"; else return }
   if(s.lock!=="x"){ s.el=null; return }
   s.dx=dx; s.moved=true;
-  if(!s.bg){ s.bg=document.createElement("div"); s.bg.className="swipe-bg"; s.bg.innerHTML="<span>★ Guardar</span><span>Arquivar</span>"; s.el.parentNode.insertBefore(s.bg,s.el); s.bg.style.top=s.el.offsetTop+"px"; s.bg.style.height=s.el.offsetHeight+"px" }
+  if(!s.bg){ s.bg=document.createElement("div"); s.bg.className="swipe-bg"; s.bg.innerHTML=`<span>★ ${L("Save","Guardar")}</span><span>${L("Archive","Arquivar")}</span>`; s.el.parentNode.insertBefore(s.bg,s.el); s.bg.style.top=s.el.offsetTop+"px"; s.bg.style.height=s.el.offsetHeight+"px" }
   s.bg.style.background=dx>0?"var(--gold)":"var(--ink3)";
   s.el.style.transform=`translateX(${dx}px)`;
 },{passive:true});
@@ -579,9 +584,9 @@ function downloadIcs(ev){
   const fold=s=>String(s||"").replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
   const stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z", out=[];
   if(ev.start) out.push(["BEGIN:VEVENT",`UID:${ev.id}@lume`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d(ev.start)}`,`DTEND;VALUE=DATE:${next(ev.end||ev.start)}`,`SUMMARY:${fold(ev.acronym)}`,`LOCATION:${fold(ev.where)}`,`DESCRIPTION:${fold(ev.name+"\n"+ev.url)}`,`URL:${ev.url}`,"END:VEVENT"].join("\r\n"));
-  if(ev.deadline) out.push(["BEGIN:VEVENT",`UID:${ev.id}-deadline@lume`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d(ev.deadline)}`,`DTEND;VALUE=DATE:${next(ev.deadline)}`,`SUMMARY:${fold("Prazo de submissão: "+ev.acronym)}`,`DESCRIPTION:${fold(ev.url)}`,"BEGIN:VALARM","TRIGGER:-P7D","ACTION:DISPLAY",`DESCRIPTION:${fold("Prazo "+ev.acronym+" daqui a 7 dias")}`,"END:VALARM","END:VEVENT"].join("\r\n"));
+  if(ev.deadline) out.push(["BEGIN:VEVENT",`UID:${ev.id}-deadline@lume`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${d(ev.deadline)}`,`DTEND;VALUE=DATE:${next(ev.deadline)}`,`SUMMARY:${fold(L("Submission deadline: ","Prazo de submissão: ")+ev.acronym)}`,`DESCRIPTION:${fold(ev.url)}`,"BEGIN:VALARM","TRIGGER:-P7D","ACTION:DISPLAY",`DESCRIPTION:${fold(L(ev.acronym+" deadline in 7 days","Prazo "+ev.acronym+" daqui a 7 dias"))}`,"END:VALARM","END:VEVENT"].join("\r\n"));
   const url=URL.createObjectURL(new Blob([["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lume//PT",...out,"END:VCALENDAR"].join("\r\n")],{type:"text/calendar"}));
-  const l=document.createElement("a"); l.href=url; l.download=(ev.acronym||"evento").replace(/[^\w-]+/g,"-")+".ics"; document.body.appendChild(l); l.click(); l.remove();
+  const l=document.createElement("a"); l.href=url; l.download=(ev.acronym||"event").replace(/[^\w-]+/g,"-")+".ics"; document.body.appendChild(l); l.click(); l.remove();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
@@ -600,7 +605,7 @@ async function loadSuggestions(){
   suggBusy=true; renderSettings();
   try{
     const r=await fetch(`https://api.openalex.org/authors/orcid:${id}?select=id,display_name,last_known_institutions,topics`);
-    if(!r.ok) throw new Error(r.status===404?"este ORCID não aparece no OpenAlex":"OpenAlex respondeu "+r.status);
+    if(!r.ok) throw new Error(r.status===404?L("this ORCID is not in OpenAlex","este ORCID não aparece no OpenAlex"):L("OpenAlex answered ","OpenAlex respondeu ")+r.status);
     const a=await r.json(), aid=String(a.id||"").split("/").pop();
     const g=async by=>{ try{ return (await (await fetch(`https://api.openalex.org/works?filter=author.id:${aid}&group_by=${by}`)).json()).group_by||[] }catch(_){ return [] } };
     const [kw,tp]=await Promise.all([g("keywords.id"),g("topics.id")]);
@@ -612,7 +617,7 @@ async function loadSuggestions(){
       profile:tp.slice(0,6).map(t=>t.key_display_name),
       conf:[...new Set([...fields.map(f=>f.toLowerCase()),...kwList.slice(0,6)])]};
     suggFor=id;
-  }catch(e){ sugg=null; toast("Não consegui ler o perfil: "+e.message,4000) }
+  }catch(e){ sugg=null; toast(L("Couldn't read the profile: ","Não consegui ler o perfil: ")+e.message,4000) }
   suggBusy=false; if($("#sheet").dataset.mode==="settings") renderSettings();
 }
 function tagSet(key,items){ return items.map(t=>`<button class="tag ${draft[key].includes(t)?"on":""}" data-tog="${key}" data-val="${esc(t)}">${esc(t)}</button>`).join("") }
@@ -625,41 +630,43 @@ function renderSettings(){
   const who=have?sugg:(feed.author&&feed.author.orcid===id?{name:feed.author.name,inst:feed.author.inst}:null);
   const sT=have?sugg.topics:[], sP=have?sugg.profile:[], sC=have?sugg.conf:[];
   const mineT=mineTags("topics",[...sT,...sP]), mineC=mineTags("conferenceKeywords",sC);
-  $("#sheet").innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>Definições</h3><button class="round" data-close aria-label="Fechar">${I.close}</button></div>
-  <div class="grp-label">Perfil</div>
+  $("#sheet").innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Settings","Definições")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
+  <div class="grp-label">${L("Language","Idioma")}</div>
+  <div class="grp"><div class="item"><div class="seg" style="margin:0"><button data-lang="en" class="${LANG==="en"?"on":""}">English</button><button data-lang="pt" class="${LANG==="pt"?"on":""}">Português</button></div></div></div>
+  <div class="grp-label">${L("Profile","Perfil")}</div>
   <div class="grp">${who?`<div class="item who"><div class="avatar">${esc((who.name||"?")[0])}</div><div><b>${esc(who.name)}</b><div style="font-size:13px;color:var(--ink2)">${esc(who.inst||"")}</div></div></div>`:""}
-    <div class="item"><div class="lbl">ORCID</div><div class="addrow"><input class="field" id="orcid" value="${esc(draft.orcid||"")}" placeholder="0000-0000-0000-0000" autocomplete="off"><button data-a2="suggest">${suggBusy?'<span class="spinner"></span>':"Analisar"}</button></div></div></div>
-  <p class="help">A Lume lê os teus trabalhos no OpenAlex e no ORCID e sugere temas e palavras-chave. Toca nas que queres manter. O Google Scholar não tem acesso público, por isso não é usado.</p>
+    <div class="item"><div class="lbl">ORCID</div><div class="addrow"><input class="field" id="orcid" value="${esc(draft.orcid||"")}" placeholder="0000-0000-0000-0000" autocomplete="off"><button data-a2="suggest">${suggBusy?'<span class="spinner"></span>':L("Analyse","Analisar")}</button></div></div></div>
+  <p class="help">${L("Lume reads your work in OpenAlex and ORCID and suggests topics and keywords. Tap the ones you want to keep. Google Scholar has no public access, so it is not used.","A Lume lê os teus trabalhos no OpenAlex e no ORCID e sugere temas e palavras-chave. Toca nas que queres manter. O Google Scholar não tem acesso público, por isso não é usado.")}</p>
 
-  <div class="grp-label">Temas de investigação</div>
+  <div class="grp-label">${L("Research topics","Temas de investigação")}</div>
   <div class="grp"><div class="item">
-    ${mineT?`<div class="sugg-src">Os teus</div><div class="tags">${mineT}</div>`:""}
-    ${sT.length?`<div class="sugg-src">Sugeridos a partir dos teus artigos</div><div class="tags">${tagSet("topics",sT)}</div>`:""}
-    ${sP.length?`<div class="sugg-src">Áreas do teu perfil</div><div class="tags">${tagSet("topics",sP)}</div>`:""}
-    ${!sT.length&&!sP.length&&!mineT?`<div class="sugg-src">${id?"Toca em Analisar para ver sugestões.":"Indica o ORCID para ver sugestões, ou escreve os teus temas abaixo."}</div>`:""}
-  </div><div class="item"><div class="addrow"><input class="field" id="add-topics" placeholder="Adicionar tema…" enterkeyhint="done"><button data-add="topics">Adicionar</button></div></div>
-  <div class="item"><label class="toggle"><span>Seguir também as 3 áreas principais do perfil</span><input type="checkbox" class="switch" id="useProfileTopics" ${draft.useProfileTopics!==false?"checked":""}></label></div></div>
+    ${mineT?`<div class="sugg-src">${L("Yours","Os teus")}</div><div class="tags">${mineT}</div>`:""}
+    ${sT.length?`<div class="sugg-src">${L("Suggested from your papers","Sugeridos a partir dos teus artigos")}</div><div class="tags">${tagSet("topics",sT)}</div>`:""}
+    ${sP.length?`<div class="sugg-src">${L("Areas of your profile","Áreas do teu perfil")}</div><div class="tags">${tagSet("topics",sP)}</div>`:""}
+    ${!sT.length&&!sP.length&&!mineT?`<div class="sugg-src">${id?L("Tap Analyse to see suggestions.","Toca em Analisar para ver sugestões."):L("Add your ORCID to see suggestions, or type your topics below.","Indica o ORCID para ver sugestões, ou escreve os teus temas abaixo.")}</div>`:""}
+  </div><div class="item"><div class="addrow"><input class="field" id="add-topics" placeholder="${L("Add a topic…","Adicionar tema…")}" enterkeyhint="done"><button data-add="topics">${L("Add","Adicionar")}</button></div></div>
+  <div class="item"><label class="toggle"><span>${L("Also follow the 3 main areas of my profile","Seguir também as 3 áreas principais do perfil")}</span><input type="checkbox" class="switch" id="useProfileTopics" ${draft.useProfileTopics!==false?"checked":""}></label></div></div>
 
-  <div class="grp-label">Conferências</div>
+  <div class="grp-label">${L("Conferences","Conferências")}</div>
   <div class="grp"><div class="item">
-    ${mineC?`<div class="sugg-src">As tuas</div><div class="tags">${mineC}</div>`:""}
-    ${sC.length?`<div class="sugg-src">Sugeridas</div><div class="tags">${tagSet("conferenceKeywords",sC)}</div>`:""}
-    ${!sC.length&&!mineC?`<div class="sugg-src">Ainda sem palavras-chave.</div>`:""}
-  </div><div class="item"><div class="addrow"><input class="field" id="add-conferenceKeywords" placeholder="Adicionar palavra-chave…" enterkeyhint="done"><button data-add="conferenceKeywords">Adicionar</button></div></div></div>
+    ${mineC?`<div class="sugg-src">${L("Yours","As tuas")}</div><div class="tags">${mineC}</div>`:""}
+    ${sC.length?`<div class="sugg-src">${L("Suggested","Sugeridas")}</div><div class="tags">${tagSet("conferenceKeywords",sC)}</div>`:""}
+    ${!sC.length&&!mineC?`<div class="sugg-src">${L("No keywords yet.","Ainda sem palavras-chave.")}</div>`:""}
+  </div><div class="item"><div class="addrow"><input class="field" id="add-conferenceKeywords" placeholder="${L("Add a keyword…","Adicionar palavra-chave…")}" enterkeyhint="done"><button data-add="conferenceKeywords">${L("Add","Adicionar")}</button></div></div></div>
 
-  <div class="grp-label">Procura</div>
-  <div class="grp"><div class="item"><label class="toggle"><span>Artigos publicados nos últimos</span><span><input class="field" id="daysBack" type="number" min="1" max="60" value="${draft.daysBack||7}" style="width:40px;text-align:right"> dias</span></label></div></div>
+  <div class="grp-label">${L("Search","Procura")}</div>
+  <div class="grp"><div class="item"><label class="toggle"><span>${L("Papers published in the last","Artigos publicados nos últimos")}</span><span><input class="field" id="daysBack" type="number" min="1" max="60" value="${draft.daysBack||7}" style="width:40px;text-align:right"> ${L("days","dias")}</span></label></div></div>
 
   <div class="grp-label">GitHub</div>
-  <div class="grp"><div class="item"><div class="lbl">Repositório</div><input class="field" id="repo" value="${esc(repo())}" placeholder="utilizador/lume" autocomplete="off"></div>
+  <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="utilizador/lume" autocomplete="off"></div>
     <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div></div>
-  <p class="help">Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.</p>
-  <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">Guardar e procurar agora</button><button class="btn full" data-a2="run">Procurar novidades agora</button></div>
+  <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
+  <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
-  <div class="grp-label">Notificações</div>
-  <div class="grp"><div class="item"><div style="font-size:14px;color:var(--ink2)">${!pushOk?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone?"No iPhone, adiciona primeiro a Lume ao ecrã principal (Partilhar › Adicionar ao ecrã principal) e abre-a a partir daí.":"Este navegador não suporta notificações."):LS.get("pushOn",false)&&Notification.permission==="granted"?"Ativas neste dispositivo.":"Recebe um aviso quando houver novidades."}</div>
-    ${pushOk?`<button class="btn full" style="margin-top:10px" data-a2="push">${LS.get("pushOn",false)?"Registar este dispositivo de novo":"Ativar notificações"}</button>`:""}</div></div>
-  <p class="status">Dados: OpenAlex, ORCID e WikiCFP</p>`;
+  <div class="grp-label">${L("Notifications","Notificações")}</div>
+  <div class="grp"><div class="item"><div style="font-size:14px;color:var(--ink2)">${!pushOk?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone?L("On iPhone, first add Lume to the Home Screen (Share › Add to Home Screen) and open it from there.","No iPhone, adiciona primeiro a Lume ao ecrã principal (Partilhar › Adicionar ao ecrã principal) e abre-a a partir daí."):L("This browser does not support notifications.","Este navegador não suporta notificações.")):LS.get("pushOn",false)&&Notification.permission==="granted"?L("On for this device.","Ativas neste dispositivo."):L("Get an alert when there is something new.","Recebe um aviso quando houver novidades.")}</div>
+    ${pushOk?`<button class="btn full" style="margin-top:10px" data-a2="push">${LS.get("pushOn",false)?L("Register this device again","Registar este dispositivo de novo"):L("Turn on notifications","Ativar notificações")}</button>`:""}</div></div>
+  <p class="status">${L("Data: OpenAlex, ORCID and WikiCFP","Dados: OpenAlex, ORCID e WikiCFP")}</p>`;
   $("#sheet").scrollTop=st;
 }
 function readForm(){
@@ -677,6 +684,7 @@ $("#sheet").addEventListener("click",e=>{
   if(t.dataset.tog){ const k=t.dataset.tog, v=t.dataset.val, i=draft[k].indexOf(v); i>=0?draft[k].splice(i,1):draft[k].push(v); return renderSettings() }
   if(t.dataset.del){ const k=t.dataset.del; draft[k]=draft[k].filter(x=>x!==t.dataset.val); return renderSettings() }
   if(t.dataset.add){ const k=t.dataset.add, v=$("#add-"+k).value.trim(); if(v&&!draft[k].includes(v)) draft[k].push(v); renderSettings(); return $("#add-"+k).focus() }
+  if(t.dataset.lang){ LS.set("lang",t.dataset.lang); draft.lang=t.dataset.lang; if(token()&&repo()) putFile("config.json",JSON.stringify({...config,lang:t.dataset.lang},null,2)+"\n","Language: "+t.dataset.lang).catch(()=>{}); return location.reload() }
   const a=t.dataset.a2;
   if(a==="suggest") return loadSuggestions();
   if(a==="save") return saveConfig(t);
@@ -688,28 +696,28 @@ $("#sheet").addEventListener("keydown",e=>{
   if(e.target.id.startsWith("add-")){ e.preventDefault(); $(`[data-add="${e.target.id.slice(4)}"]`).click() }
   if(e.target.id==="orcid"){ e.preventDefault(); readForm(); loadSuggestions() }
 });
-function needToken(){ if(token()&&repo()) return false; toast("Falta o repositório ou o token do GitHub",3500); return true }
+function needToken(){ if(token()&&repo()) return false; toast(L("The GitHub repository or token is missing","Falta o repositório ou o token do GitHub"),3500); return true }
 async function saveConfig(btn){
   if(needToken()) return;
-  if(draft.orcid&&!normOrcid(draft.orcid)) return toast("O ORCID não parece válido",3500);
-  btn.disabled=true; btn.textContent="A guardar…";
+  if(draft.orcid&&!normOrcid(draft.orcid)) return toast(L("That ORCID doesn't look valid","O ORCID não parece válido"),3500);
+  btn.disabled=true; btn.textContent=L("Saving…","A guardar…");
   try{
-    await putFile("config.json",JSON.stringify(draft,null,2)+"\n","Atualizar definições");
+    await putFile("config.json",JSON.stringify(draft,null,2)+"\n","Update settings");
     config=draft; LS.set("config",config);
-    toast("Guardado. A procura demora 1 a 2 minutos.",4000); closeSheet(); render(); pollForUpdate();
-  }catch(err){ toast("Não foi possível guardar: "+err.message,5000) }
-  btn.disabled=false; btn.textContent="Guardar e procurar agora";
+    toast(L("Saved. The check takes 1 to 2 minutes.","Guardado. A procura demora 1 a 2 minutos."),4000); closeSheet(); render(); pollForUpdate();
+  }catch(err){ toast(L("Couldn't save: ","Não foi possível guardar: ")+err.message,5000) }
+  btn.disabled=false; btn.textContent=L("Save and check now","Guardar e procurar agora");
 }
 async function runNow(btn){
   if(needToken()) return;
   btn.disabled=true;
-  try{ await gh(`/repos/${repo()}/actions/workflows/update.yml/dispatches`,{method:"POST",body:JSON.stringify({ref:"main"})}); toast("A procurar… 1 a 2 minutos.",4000); closeSheet(); pollForUpdate() }
-  catch(err){ toast("Não foi possível começar: "+err.message,5000) }
+  try{ await gh(`/repos/${repo()}/actions/workflows/update.yml/dispatches`,{method:"POST",body:JSON.stringify({ref:"main"})}); toast(L("Checking… 1 to 2 minutes.","A procurar… 1 a 2 minutos."),4000); closeSheet(); pollForUpdate() }
+  catch(err){ toast(L("Couldn't start: ","Não foi possível começar: ")+err.message,5000) }
   btn.disabled=false;
 }
 function pollForUpdate(){
   const before=feed.updated||""; let n=0;
-  const tick=async()=>{ n++; try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const f=await r.json(); if((f.updated||"")!==before){ feed=f; LS.set("feed",feed); render(); return toast("Novidades atualizadas") } } }catch(_){}
+  const tick=async()=>{ n++; try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const f=await r.json(); if((f.updated||"")!==before){ feed=f; LS.set("feed",feed); render(); return toast(L("Updated","Novidades atualizadas")) } } }catch(_){}
     if(n<16) setTimeout(tick,20000) };
   setTimeout(tick,45000);
 }
@@ -727,17 +735,17 @@ async function encryptSub(sub,jwk){
 }
 async function enablePush(btn){
   const P=config&&config.push;
-  if(!P||!P.vapidPublicKey||!P.subscriptionsPublicKey) return toast("As chaves das notificações não estão no repositório.",4500);
+  if(!P||!P.vapidPublicKey||!P.subscriptionsPublicKey) return toast(L("The notification keys are not in the repository.","As chaves das notificações não estão no repositório."),4500);
   if(needToken()) return;
   btn.disabled=true;
   try{
-    if(await Notification.requestPermission()!=="granted") throw new Error("a permissão foi recusada");
+    if(await Notification.requestPermission()!=="granted") throw new Error(L("permission was denied","a permissão foi recusada"));
     const reg=await navigator.serviceWorker.ready;
     const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(P.vapidPublicKey)}));
     let dev=LS.get("deviceId",""); if(!dev){ dev=(/iPhone/.test(navigator.userAgent)?"iphone":/iPad/.test(navigator.userAgent)?"ipad":/Mac/.test(navigator.userAgent)?"mac":"device")+"-"+Math.random().toString(36).slice(2,8); LS.set("deviceId",dev) }
-    await putFile(`data/devices/${dev}.json`,JSON.stringify(await encryptSub(sub.toJSON(),P.subscriptionsPublicKey))+"\n",`Notificações: registar ${dev}`);
-    LS.set("pushOn",true); toast("Notificações ativas neste dispositivo",3500); renderSettings();
-  }catch(err){ toast("Não foi possível ativar: "+err.message,5000) }
+    await putFile(`data/devices/${dev}.json`,JSON.stringify(await encryptSub(sub.toJSON(),P.subscriptionsPublicKey))+"\n",`Notifications: register ${dev}`);
+    LS.set("pushOn",true); toast(L("Notifications are on for this device","Notificações ativas neste dispositivo"),3500); renderSettings();
+  }catch(err){ toast(L("Couldn't turn on: ","Não foi possível ativar: ")+err.message,5000) }
   btn.disabled=false;
 }
 

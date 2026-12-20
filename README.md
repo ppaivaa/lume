@@ -1,53 +1,54 @@
 # Lume
 
-A Lume avisa-te de três coisas, todas as manhãs:
+Lume alerts you to three things, every morning:
 
-- **Artigos novos** nos teus temas de investigação (os que escolhes e, se quiseres, os do teu perfil).
-- **Citações** dos teus trabalhos, com o artigo que te citou e qual dos teus foi citado.
-- **Conferências e workshops** da tua área, com o prazo de submissão.
+- **New papers** in your research topics (the ones you choose and, if you like, the main areas of your profile).
+- **Citations** of your work, showing the citing paper and which of your papers it cites.
+- **Conferences and workshops** in your field, with their submission deadlines.
 
-Funciona no iPhone e no Mac como uma app (é uma web app), com notificações push. Uma tarefa diária no GitHub Actions faz a procura e envia os avisos, por isso não precisa de servidor nem custa nada.
+It runs on iPhone and Mac as an app (a web app), with push notifications. A daily GitHub Actions job does the search and sends the alerts, so there is no server and nothing to pay. The app is in English, with Portuguese available in Settings.
 
-**Abrir:** https://ppaivaa.github.io/lume/
+**Open:** https://ppaivaa.github.io/lume/
 
-## Instalar
+## Install
 
-- **iPhone ou iPad:** abre o endereço no **Safari**, toca em Partilhar › **Adicionar ao ecrã principal**, e abre a Lume a partir do ícone. As notificações só funcionam assim.
-- **Mac:** no **Safari**, Ficheiro › **Adicionar à Dock**.
+- **iPhone or iPad:** open the address in **Safari**, tap Share › **Add to Home Screen**, and open Lume from its icon. Notifications only work this way.
+- **Mac:** in **Safari**, File › **Add to Dock**.
 
-## Configurar (uma vez)
+## Set up (once)
 
-1. **GitHub Pages:** no repositório, Settings › Pages › *Deploy from a branch* › `main` e `/ (root)`.
-2. **Chave do OpenAlex** (gratuita, opcional mas recomendada, porque dá mais margem diária): cria conta em https://openalex.org/signup, copia a chave em https://openalex.org/settings/api-key e guarda-a em Settings › Secrets and variables › Actions › *New repository secret*, com o nome `OPENALEX_API_KEY`.
-3. **Chaves das notificações:** os segredos `VAPID_PRIVATE_KEY` e `SUBSCRIPTIONS_PRIVATE_KEY` ficam no mesmo sítio. As metades públicas já estão em `config.json`.
-4. **Token para a app:** GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token.
+1. **GitHub Pages:** in the repository, Settings › Pages › *Deploy from a branch* › `main` and `/ (root)`.
+2. **OpenAlex key** (free, optional but recommended for a larger daily budget): sign up at https://openalex.org/signup, copy the key from https://openalex.org/settings/api-key and save it under Settings › Secrets and variables › Actions › *New repository secret*, named `OPENALEX_API_KEY`.
+3. **Notification keys:** the secrets `VAPID_PRIVATE_KEY` and `SUBSCRIPTIONS_PRIVATE_KEY` go in the same place. Their public halves are already in `config.json`.
+4. **Token for the app:** GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token.
    - Repository access: **Only select repositories** › `lume`.
-   - Permissions › Repository permissions › **Contents: Read and write** e **Actions: Read and write**.
-5. Na Lume, toca na roda dentada: escreve o teu **ORCID**, os **temas** e as **palavras-chave das conferências**, cola o token e toca em **Guardar e procurar agora**. A primeira procura demora 1 a 2 minutos.
-6. Ainda nas Definições, toca em **Ativar notificações**. Faz isto em cada dispositivo (iPhone e Mac).
+   - Permissions › Repository permissions › **Contents: Read and write** and **Actions: Read and write**.
+5. In Lume, open **Settings**: enter your **ORCID** and tap **Analyse**. Lume suggests topics and conference keywords from your own papers; tap the ones to keep and add your own. Paste the token and tap **Save and check now**. The first check takes 1 to 2 minutes.
+6. Still in Settings, tap **Turn on notifications**. Do this on each device (iPhone and Mac).
 
-A primeira procura só regista o que já existe, para não te encher de avisos. A partir daí, só recebes o que for novo.
+The first check only records what already exists, so you are not flooded with alerts. After that, you only hear about what is new.
 
-## Como funciona
+## How it works
 
-| Parte | Ficheiro |
+| Part | Files |
 |---|---|
-| App (iPhone e Mac) | `index.html`, `sw.js`, `manifest.webmanifest` |
-| As tuas definições | `config.json` (editado pela app) |
-| Resultados | `data/feed.json` (escrito pela tarefa diária) |
-| Dispositivos com notificações | `data/devices/*.json`, encriptados |
-| Tarefa diária | `.github/workflows/update.yml` e `scripts/update.mjs` |
+| App (iPhone and Mac) | `index.html`, `sw.js`, `manifest.webmanifest` |
+| Your settings | `config.json` (edited by the app) |
+| Results | `data/feed.json` (written by the daily job) |
+| Devices with notifications | `data/devices/*.json`, encrypted |
+| Daily job | `.github/workflows/update.yml` and `scripts/update.mjs` |
 
-- **Artigos:** OpenAlex, procura no título e no resumo, publicados nos últimos 7 dias (podes mudar). Os teus próprios artigos ficam de fora.
-- **Citações:** o ORCID leva ao teu perfil no OpenAlex. O Google Scholar não tem uma forma pública de ser consultado, por isso não é usado. As autocitações aparecem marcadas e não geram avisos.
-- **Conferências:** WikiCFP, só eventos futuros. Cada evento pode ir para o Calendário com um alerta 7 dias antes do prazo.
-- A tarefa corre todos os dias às 7h15 em Lisboa (8h15 no verão), sempre que mudas as definições, e quando tocas em **Procurar novidades agora**.
+- **Papers:** OpenAlex, searching titles and abstracts, published in the last 7 days (adjustable). Your own papers are left out.
+- **Citations:** your ORCID leads to your OpenAlex profile. Google Scholar has no public access, so it is not used. Self-citations are marked and do not trigger alerts.
+- **Topic suggestions:** the keywords and topics of your papers in OpenAlex, plus the keywords on your ORCID record.
+- **Conferences:** WikiCFP (keyword search and category of the same name), future events only, journal calls left out. Each event can go to Calendar with an alert 7 days before the deadline.
+- The job runs every day at 07:15 Lisbon time (08:15 in summer), whenever you change the settings, and when you tap **Check for news now**.
 
-## Privacidade
+## Privacy
 
-O ORCID e os temas ficam em `config.json`, num repositório público (é público para o GitHub Pages ser gratuito). As subscrições de notificações estão encriptadas com uma chave que só a tarefa do GitHub tem. O token fica só no dispositivo onde o colas. O que guardas, arquivas e lês fica só nesse dispositivo.
+Your ORCID and topics are in `config.json`, in a public repository (public so that GitHub Pages is free). Notification subscriptions are encrypted with a key only the GitHub job has. The token stays on the device where you paste it. What you save, archive and read stays on that device.
 
-## Testes
+## Tests
 
 ```
 cd scripts && npm ci && node --test
