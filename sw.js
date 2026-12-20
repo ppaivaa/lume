@@ -1,5 +1,5 @@
 // Lume service worker: works offline, shows push notifications, opens the right tab when tapped.
-const CACHE = "lume-v12";
+const CACHE = "lume-v13";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/lume.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "scripts/score.mjs"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
@@ -10,7 +10,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  // "no-cache" asks GitHub Pages every time (a quick check) instead of trusting the
+  // browser's copy for 10 minutes, so a new version shows up on the next open
+  e.respondWith(fetch(u.href, { cache: "no-cache", credentials: "same-origin" }).then(r => {
     if (r.ok && !u.search) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)) }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("index.html"))));
