@@ -662,7 +662,7 @@ function detailHTML(x){
   const liked=fbList("like").includes(x.id), disliked=fbList("dislike").includes(x.id);
   return `${x.img?`<figure class="d-img"><img src="${esc(x.img)}" alt="${L("Graphical abstract","Graphical abstract")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>`:""}<div class="d-kicker">${tags}</div>
     <h2 class="d-title">${esc(x.title)}</h2>
-    <div class="d-auth">${esc(x.authors||"")}</div>
+    <div class="d-auth">${AUTH[x.id]&&AUTH[x.id].list?esc(AUTH[x.id].list.join(", "))+` <button class="link" data-a="authless">${L("Show less","Mostrar menos")}</button>`:esc(x.authors||"")+(/et al\.$/.test(x.authors||"")&&/^W\d+$/.test(x.id)?` <button class="link" data-a="allauth">${AUTH[x.id]&&AUTH[x.id].busy?L("Loading…","A carregar…"):L("Show all","Mostrar todos")}</button>`:"")}</div>
     <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
     ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
     ${k==="paper"||k==="saved"?`<div class="fb"><button class="${liked?"on":""}" data-a="like">${I.up}${L("More like this","Mais assim")}</button><button class="neg ${disliked?"on":""}" data-a="dislike">${I.down}${L("Less like this","Menos assim")}</button></div>`:""}
@@ -678,7 +678,13 @@ function detailHTML(x){
     ${canCite?`<div class="seg" style="margin-top:22px"><button class="${tab==="abs"?"on":""}" data-a="dtab" data-tab="abs">${L("Abstract","Resumo")}</button><button class="${tab==="cites"?"on":""}" data-a="dtab" data-tab="cites">${L("Cited by","Citado por")}${x.cites?` (${fmtN(x.cites)})`:""}</button></div>`:""}
     ${tab==="cites"&&canCite?citedByHTML(x):abs?`<p class="d-abs">${esc(abs)}${abs.length>=900?"…":""}</p>`:ABS[x.id]&&ABS[x.id].busy?`<p class="d-abs none">${L("Loading the abstract…","A carregar o resumo…")}</p>`:`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`}`;
 }
-const DTAB={}, ABS={};
+const DTAB={}, ABS={}, AUTH={};
+async function loadAuthors(id){
+  AUTH[id]={busy:true}; refreshDetail(id);
+  try{ const w=await (await fetch(`https://api.openalex.org/works/${id}?select=authorships`)).json(); AUTH[id]={list:(w.authorships||[]).map(a=>(a.author||{}).display_name).filter(Boolean)} }
+  catch(e){ delete AUTH[id]; toast(e.message) }
+  refreshDetail(id);
+}
 async function loadAbs(id){
   ABS[id]={busy:true};
   try{ const w=await (await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index`)).json(); const a=[]; for(const [k,v] of Object.entries(w.abstract_inverted_index||{})) for(const i of v) a[i]=k; ABS[id]={abs:a.filter(Boolean).join(" ")} }
@@ -744,6 +750,8 @@ document.addEventListener("click",e=>{
   if(a==="libsearch") return libSearch();
   if(a==="libclear"){ FOUND=[]; libQuery=""; return render() }
   if(a==="libadd"){ e.stopPropagation(); const w=FOUND.find(y=>y.id===t.dataset.lid); if(w){ toggleLib(w); render() } return }
+  if(a==="allauth"){ const id=selected||$("#sheet").dataset.id; return loadAuthors(id) }
+  if(a==="authless"){ const id=selected||$("#sheet").dataset.id; delete AUTH[id]; return refreshDetail(id) }
   if(a==="dtab"){ const id=selected||$("#sheet").dataset.id; DTAB[id]=t.dataset.tab; return refreshDetail(id) }
   if(a==="gocites"){ F.citacoes="quem"; return go("citacoes") }
   if(a==="foldtopics"){ topicsOpen=!topicsOpen; LS.set("topicsOpen",topicsOpen); return render() }
