@@ -20,7 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # the newest main, not the commit that started the run: runs wait in line, and
+      # the one before may already have saved newer results
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -43,5 +47,11 @@ jobs:
           git add data
           if git diff --cached --quiet; then echo "Sem alterações"; exit 0; fi
           git commit -m "Novidades de $(date -u +%Y-%m-%d)"
-          git pull --rebase --autostash
-          git push
+          # if something else changed data/ meanwhile (another device, the app), keep this
+          # run's results: they were made last, from everything that came before
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          exit 1
