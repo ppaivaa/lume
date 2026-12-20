@@ -10,9 +10,10 @@ import path from "node:path";
 import webpush from "web-push";
 import {
   DAY, isoDay, cleanQ, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
-  notifications, decryptSubscription, knownSet, saveKnown,
-  buildProfile, relevance, parseConfident, digest, publishedNote, normTitle,
+  notifications, decryptSubscription, knownSet, saveKnown, invAbs,
+  parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
+import { makeScorer } from "./score.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONFIG = path.join(ROOT, "config.json");
@@ -32,7 +33,9 @@ for (const k of ["papers", "citations", "events", "myWorks", "snaps", "runs"]) f
 feed.seen ||= { topics: [], keywords: [], citations: false };
 feed.watch ||= [];
 feed.pending ||= {};
-let PROFILE = null;
+let SCORE = () => null;     // paper -> 0..100, see score.mjs
+let REFS = [];              // papers you cite most often (OpenAlex ids)
+const RELATED = "Related to your work";
 
 // ---- network -----------------------------------------------------------------
 async function get(url, { json = true, tries = 3 } = {}) {
@@ -81,7 +84,7 @@ async function profile() {
   // plain page numbers: cursor paging needs an API key, and 5 x 200 works is plenty
   let works = [];
   for (let page = 1; page <= 5; page++) {
-    const r = await oa("/works", { filter: `author.id:${feed.author.id}`, sort: "cited_by_count:desc", "per-page": 200, page, select: "id,doi,title,publication_year,cited_by_count,primary_location,type" });
+    const r = await oa("/works", { filter: `author.id:${feed.author.id}`, sort: "cited_by_count:desc", "per-page": 200, page, select: "id,doi,title,publication_year,cited_by_count,primary_location,type,abstract_inverted_index,referenced_works" });
     works = works.concat(r.results || []);
     if ((r.results || []).length < 200) break;
   }
@@ -92,11 +95,14 @@ async function profile() {
     cites: w.cited_by_count || 0, prev: prev.has(shortId(w.id)) ? prev.get(shortId(w.id)) : null,
   }));
   if (!feed.author.h) feed.author.h = hIndex(feed.myWorks.map(w => w.cites));
-  // what this person works on, for the relevance score
-  const group = async by => ((await oa("/works", { filter: `author.id:${feed.author.id}`, group_by: by })).group_by || []);
-  const kws = (await group("keywords.id")).map(g => ({ name: g.key_display_name, count: g.count }));
-  const tps = (await group("topics.id")).map(g => ({ id: shortId(g.key), count: g.count }));
-  PROFILE = buildProfile({ keywords: kws, topics: tps, phrases: config.topics || [] });
+  // what this person writes about, for the relevance score (score.mjs)
+  feed.profileDocs ||= {};
+  feed.profileDocs.mine = works.filter(w => w.type !== "peer-review" && w.title)
+    .map(w => ({ id: shortId(w.id), title: w.title.replace(/\s+/g, " "), abs: invAbs(w.abstract_inverted_index).slice(0, 1500) }));
+  // the literature you build on: references that two or more of your papers share
+  const refCount = new Map();
+  for (const w of works) for (const r of new Set((w.referenced_works || []).map(shortId))) refCount.set(r, (refCount.get(r) || 0) + 1);
+  REFS = [...refCount].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 150);
   // your own preprints are watched until a journal version appears
   for (const w of works.filter(w => w.type === "preprint"))
     if (!feed.watch.some(x => x.id === shortId(w.id))) feed.watch.push({ id: shortId(w.id), title: (w.title || "").replace(/\s+/g, " "), mine: true, since: today });
@@ -164,15 +170,31 @@ async function papers() {
     if (/^A\d+$/.test(id)) topics.push({ key: "a:" + id, label: f.name || id, filter: `authorships.author.id:${id}`, follow: true });
     if (/^I\d+$/.test(id)) topics.push({ key: "i:" + id, label: f.name || id, filter: `authorships.institutions.lineage:${id}`, follow: true });
   }
-  if (!PROFILE && (config.topics || []).length) PROFILE = buildProfile({ phrases: config.topics });
+  // new papers that cite the same literature as you: often the closest to your work.
+  // Software and textbook references that everyone cites are left out.
+  if (REFS.length) await step("related refs", async () => {
+    const keep = [];
+    for (let i = 0; i < REFS.length; i += 50) {
+      const r = await oa("/works", { filter: `openalex:${REFS.slice(i, i + 50).join("|")}`, "per-page": 50, select: "id,cited_by_count" });
+      for (const w of r.results || []) if ((w.cited_by_count || 0) <= 1500) keep.push(shortId(w.id));
+    }
+    const ids = REFS.filter(id => keep.includes(id)).slice(0, 60);
+    for (let i = 0; i < ids.length; i += 30) topics.push({ key: "r:refs", label: RELATED, filter: `cites:${ids.slice(i, i + 30).join("|")}`, related: true });
+  });
+  await feedbackDocs();
+  rescore();
   const seen = new Set(feed.seen.topics);
   const added = [], known = knownSet(feed, "papers");
   for (const t of topics) {
     await step(`papers "${t.label}"`, async () => {
-      const r = await oa("/works", { filter: `${t.filter},from_publication_date:${since},to_publication_date:${today},type:${types}`, sort: "publication_date:desc", "per-page": per, select: SELECT + ",keywords,topics" });
+      const r = await oa("/works", { filter: `${t.filter},from_publication_date:${t.related ? isoDay(now - Math.max(days, 30) * DAY) : since},to_publication_date:${today},type:${types}`, sort: "publication_date:desc", "per-page": per, select: SELECT + ",keywords,topics" });
       const hits = (r.results || [])
         .filter(w => !own || !(w.authorships || []).some(a => a.author && shortId(a.author.id) === own))
-        .map(w => { const it = { ...toWork(w), topics: [t.label] }; it.score = relevance({ ...w, abs: it.abs }, PROFILE); if (t.follow) it.follow = [t.label]; return it });
+        .map(w => { const it = { ...toWork(w), topics: [t.label] }; it.score = SCORE(it); if (t.follow) it.follow = [t.label]; return it })
+        // the same paper under another id (preprint server copies, duplicates)
+        .filter(it => !feed.papers.some(p => p.id !== it.id && ((it.doi && p.doi === it.doi) || normTitle(p.title) === normTitle(it.title))))
+        // papers that only share references with you must also be about the same things
+        .filter(it => !t.related || it.score == null || it.score >= (config.relatedMin || 45));
       added.push(...mergeItems(feed.papers, hits, {
         now, baseline: !seen.has(t.key), known,
         update: (old, it) => {
@@ -181,16 +203,65 @@ async function papers() {
           if (t.follow) old.follow = [...new Set([...(old.follow || []), t.label])];
         },
       }));
-      log(`Papers "${t.label}": ${hits.length} in the last ${days} days`);
+      log(`Papers "${t.label}"${t.related ? " (shared references)" : ""}: ${hits.length} in the last ${t.related ? Math.max(days, 30) : days} days`);
     });
     await sleep(200);
   }
   feed.seen.topics = [...new Set([...feed.seen.topics, ...topics.map(t => t.key)])];
-  feed.topics = topics.filter(t => !t.follow).map(t => t.label);
+  rescore();
+  feed.topics = [...new Set(topics.filter(t => !t.follow).map(t => t.label))];
   feed.following = topics.filter(t => t.follow).map(t => t.label);
   feed.papers = trim(feed.papers, { keepDays: 120, cap: 600, now });
   saveKnown(feed, "papers", known);
   return added;
+}
+
+// ---- 3b. graphical abstracts --------------------------------------------------------
+// The picture each publisher page offers for link previews (og:image), for the papers
+// closest to your work. Covers and logos repeat across papers of a journal, so a picture
+// shared by two papers is dropped. Pages that refuse automated visits just get none.
+async function images() {
+  const todo = feed.papers.filter(p => p.img === undefined && p.doi && (p.score ?? 100) >= (config.imageMin || 45))
+    .sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 40);
+  const tally = new Map();
+  for (const p of todo) {
+    let host = "?";
+    try {
+      const r = await fetch("https://doi.org/" + p.doi, { redirect: "follow", signal: AbortSignal.timeout(12000),
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; Lume/1.0; research alerts)", Accept: "text/html" } });
+      host = new URL(r.url).hostname;
+      p.img = r.ok ? ogImage((await r.text()).slice(0, 400000), r.url) : "";
+      const t = tally.get(host) || [0, 0, 0]; t[0]++; if (!r.ok) t[2]++; else if (p.img) t[1]++; tally.set(host, t);
+    } catch { p.img = ""; const t = tally.get(host) || [0, 0, 0]; t[0]++; t[2]++; tally.set(host, t) }
+    await sleep(400);
+  }
+  const uses = new Map();
+  for (const p of feed.papers) if (p.img) uses.set(p.img, (uses.get(p.img) || 0) + 1);
+  for (const p of feed.papers) if (p.img && uses.get(p.img) > 1) p.img = "";
+  log(`Pictures: ${feed.papers.filter(p => p.img).length} papers have one; tried ${todo.length} (${[...tally].map(([h, [n, ok, bad]]) => `${h} ${ok}/${n}${bad ? ` (${bad} refused)` : ""}`).join(", ")})`);
+}
+
+// your papers, and the ones you marked "more like this" or "less like this" in the app
+async function feedbackDocs() {
+  feed.profileDocs ||= {};
+  for (const k of ["like", "dislike"]) {
+    const ids = [...new Set((config[k] || []).map(String))].filter(x => /^W\d+$/.test(x)).slice(-200);
+    const have = new Map((feed.profileDocs[k] || []).map(d => [d.id, d]));
+    const missing = ids.filter(id => !have.has(id));
+    for (let i = 0; i < missing.length; i += 50) {
+      const r = await oa("/works", { filter: `openalex:${missing.slice(i, i + 50).join("|")}`, "per-page": 50, select: "id,title,abstract_inverted_index" });
+      for (const w of r.results || []) have.set(shortId(w.id), { id: shortId(w.id), title: (w.title || "").replace(/\s+/g, " "), abs: invAbs(w.abstract_inverted_index).slice(0, 1500) });
+    }
+    feed.profileDocs[k] = ids.map(id => have.get(id)).filter(Boolean);
+  }
+}
+function rescore() {
+  const D = feed.profileDocs || {};
+  const mine = (D.mine || []).filter(d => !(config.notMine || []).includes(d.id));
+  // without an ORCID, the typed topics stand in for your papers
+  const typed = mine.length ? [] : (config.topics || []).map(t => ({ title: t }));
+  SCORE = makeScorer({ mine: [...mine, ...typed], like: D.like || [], dislike: D.dislike || [], pool: feed.papers });
+  for (const p of feed.papers) p.score = SCORE(p);
 }
 
 // ---- 4. conferences and events --------------------------------------------------------
@@ -302,6 +373,7 @@ async function push(msgs) {
 const prof = await step("profile", profile);
 const newCites = (await step("citations", citations)) || [];
 const newPapers = (await step("papers", papers)) || [];
+await step("pictures", images);
 const newEvents = (await step("events", events)) || [];
 const newPublished = (await step("preprints", preprints)) || [];
 const lang = config.lang || "en";

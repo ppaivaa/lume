@@ -60,12 +60,27 @@ test("small helpers", () => {
   assert.equal(hIndex([10, 8, 5, 4, 3]), 4);
 });
 
-import { buildProfile, relevance, parseConfident, digest } from "./lib.mjs";
-test("relevance ranks matching papers higher", () => {
-  const prof = buildProfile({ keywords: [{ name: "PETase", count: 5 }, { name: "QM/MM", count: 3 }], topics: [{ id: "T1", count: 4 }], phrases: ["enzyme engineering"] });
-  const good = relevance({ title: "QM/MM study of PETase", keywords: [{ display_name: "PETase", score: 0.9 }], topics: [{ id: "https://openalex.org/T1", score: 0.9 }] }, prof);
-  const bad = relevance({ title: "Bird migration", keywords: [{ display_name: "birds", score: 0.9 }], topics: [] }, prof);
-  assert.ok(good > 70 && bad === 0, `${good} ${bad}`);
+import { parseConfident, digest, ogImage } from "./lib.mjs";
+import { makeScorer, terms } from "./score.mjs";
+test("relevance ranks papers about your subject higher", () => {
+  const mine = [
+    { title: "Hydrolysis of the urethane bond catalysed by a lipase: a QM/MM mechanistic insight", abs: "QM/MM calculations reveal the rate limiting step of urethane bond hydrolysis by the enzyme." },
+    { title: "Decoding polyurethane breakdown: a QM/MM MD exploration of urethanase catalysis", abs: "Urethanase degrades polyurethane; the free energy barrier of the acylation step is computed." },
+  ];
+  const good = { title: "QM/MM study of a new urethanase that degrades polyurethane foam", abs: "We compute the barrier of urethane bond hydrolysis." };
+  const bad = { title: "Bird migration routes over the Atlantic", abs: "Tracking data of migrating birds." };
+  const mid = { title: "Thermal stability of a cold-adapted amylase", abs: "Enzyme engineering improved catalysis." };
+  const s = makeScorer({ mine, pool: [good, bad, mid] });
+  assert.ok(s(good) > 60 && s(bad) < 10 && s(mid) < s(good), `${s(good)} ${s(mid)} ${s(bad)}`);
+  // "less like this" on the urethanase paper lowers similar papers
+  const s2 = makeScorer({ mine, dislike: [good], pool: [good, bad, mid] });
+  assert.ok(s2(good) < s(good));
+  assert.ok(terms("QM/MM studies").includes("qmmm"));
+});
+test("finds the picture of a paper page", () => {
+  assert.equal(ogImage('<meta property="og:image" content="/cms/a/toc.gif">', "https://pubs.example.org/doi/x"), "https://pubs.example.org/cms/a/toc.gif");
+  assert.equal(ogImage('<meta property="og:image" content="https://x.org/journal-cover.jpg"><meta name="twitter:image" content="https://x.org/fig1.png">'), "https://x.org/fig1.png");
+  assert.equal(ogImage('<p>nothing</p>'), "");
 });
 test("parses ConfIDent results", () => {
   const ev = parseConfident({ query: { results: { "Event:abc-123": { fullurl: "u", printouts: { Title: ["Big Chem 2027"], Acronym: [], "Start Date": [{ raw: "1/2027/7/4" }], "End Date": [{ raw: "1/2027/7/9" }], City: ["Lisbon"], Country: [{ fulltext: "Country:PT" }], "Official Website": ["https://x"] } } } } }, "field");

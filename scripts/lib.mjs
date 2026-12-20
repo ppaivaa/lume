@@ -171,28 +171,20 @@ export async function encryptSubscription(sub, publicJwk) {
   return { v: 1, key: enc(wrapped), iv: enc(iv), data: enc(data) };
 }
 
-// ---- relevance -------------------------------------------------------------------
-// A profile is built from the person's own papers (OpenAlex keywords and topics, with
-// how often each appears) and the topics they typed. A paper scores higher when it shares
-// keywords and topics with that profile, or mentions the person's phrases in its title
-// or abstract. The result is 0-100.
-export function buildProfile({ keywords = [], topics = [], phrases = [] }) {
-  const maxK = Math.max(1, ...keywords.map(k => k.count)), maxT = Math.max(1, ...topics.map(t => t.count));
-  return {
-    kw: new Map(keywords.map(k => [k.name.toLowerCase(), k.count / maxK])),
-    topics: new Map(topics.map(t => [t.id, t.count / maxT])),
-    phrases: [...new Set([...phrases, ...keywords.slice(0, 40).map(k => k.name)].map(p => p.toLowerCase().trim()).filter(p => p.length > 2))],
-  };
-}
-export function relevance(w, prof) {
-  if (!prof) return null;
-  let k = 0, t = 0, x = 0;
-  for (const kw of w.keywords || []) k += (prof.kw.get(String(kw.display_name || kw.name || "").toLowerCase()) || 0) * (kw.score || 0.5);
-  for (const tp of w.topics || []) t += (prof.topics.get(shortId(tp.id)) || 0) * (tp.score || 0.5);
-  const text = ((w.title || "") + " " + (w.abs || "")).toLowerCase();
-  for (const p of prof.phrases) if (text.includes(p)) x += 1;
-  const raw = 1.2 * k + 1.0 * t + 0.35 * x;
-  return Math.round(100 * (1 - Math.exp(-raw)));
+// ---- pictures -------------------------------------------------------------------
+// The picture a publisher puts in a paper's page for link previews (og:image). For many
+// journals it is the graphical abstract (TOC graphic) or the first figure; for others it is
+// the journal cover or logo, which the caller drops when many papers share it.
+export function ogImage(html, base = "") {
+  const metas = String(html || "").match(/<meta\b[^>]*>/gi) || [];
+  const attr = (m, k) => { const x = m.match(new RegExp(`\\b${k}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i")); return x ? (x[2] ?? x[3]) : "" };
+  for (const want of ["og:image", "twitter:image", "citation_graphical_abstract", "dc.image"]) {
+    const m = metas.find(m => (attr(m, "property") || attr(m, "name")).toLowerCase() === want);
+    const c = m && attr(m, "content").replace(/&amp;/g, "&").trim();
+    if (!c || /logo|cover|default|placeholder|favicon|sprite|banner|social[-_]?share|\.svg(\?|$)/i.test(c)) continue;
+    try { return new URL(c, base || undefined).href } catch { continue }
+  }
+  return "";
 }
 
 // ---- ConfIDent (TIB) -------------------------------------------------------------
