@@ -1285,6 +1285,8 @@ function renderSettings(){
   <div class="grp-label">GitHub</div>
   <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="${L("user","utilizador")}/lume" autocomplete="off"></div>
     <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div></div>
+  <div class="grp" style="margin-top:10px"><div class="item"><div class="addrow" style="justify-content:space-between"><button data-a2="exportsetup">${L("Copy this device's setup","Copiar a configuração deste aparelho")}</button><button data-a2="importsetup">${L("Paste setup","Colar configuração")}</button></div></div></div>
+  <p class="help">${L("To move to a new app icon (for example after reinstalling): copy here, open the new app and paste in its Settings. It carries the token, Zotero, theme, language and what you read or archived.","Para passar para um novo ícone da app (por ex. depois de reinstalar): copia aqui, abre a app nova e cola nas Definições dela. Leva o token, o Zotero, o tema, o idioma e o que leste ou arquivaste.")}</p>
   <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
@@ -1329,6 +1331,8 @@ $("#sheet").addEventListener("click",e=>{
   if(a==="suggest") return loadSuggestions();
   if(a==="followsearch") return followSearch();
   if(a==="save") return saveConfig(t);
+  if(a==="exportsetup") return exportSetup();
+  if(a==="importsetup") return importSetup();
   if(a==="run") return runNow(t);
   if(a==="push") return enablePush(t);
 });
@@ -1340,6 +1344,21 @@ $("#sheet").addEventListener("keydown",e=>{
   if(e.target.id==="followq"){ e.preventDefault(); readForm(); followSearch() }
 });
 function needToken(){ if(token()&&repo()) return false; toast(L("The GitHub repository or token is missing","Falta o repositório ou o token do GitHub"),3500); return true }
+/* moving to a new home-screen icon: each icon on iOS keeps its own storage, so carry it over by hand */
+const SETUP_KEYS=["token","repo","zotero","theme","lang","state","sort","topicsOpen","library","libSections","libSynced"];
+async function exportSetup(){
+  const o={}; for(const k of SETUP_KEYS){ const v=localStorage.getItem("lume."+k); if(v!=null) o[k]=v }
+  const code="LUME1:"+b64(JSON.stringify(o));
+  try{ await navigator.clipboard.writeText(code); toast(L("Copied. Open the new app and tap Paste setup.","Copiado. Abre a app nova e toca em Colar configuração."),5000) }
+  catch(_){ prompt(L("Copy this code:","Copia este código:"),code) }
+}
+async function importSetup(){
+  let code=""; try{ code=await navigator.clipboard.readText() }catch(_){}
+  if(!/^LUME1:/.test(code||"")) code=prompt(L("Paste the setup code:","Cola o código de configuração:"))||"";
+  if(!/^LUME1:/.test(code)) return toast(L("That isn't a Lume setup code","Isso não é um código de configuração da Lume"),4000);
+  try{ const o=JSON.parse(decodeURIComponent(escape(atob(code.slice(6))))); for(const [k,v] of Object.entries(o)) if(SETUP_KEYS.includes(k)) localStorage.setItem("lume."+k,v); toast(L("Setup imported","Configuração importada")); setTimeout(()=>location.reload(),800) }
+  catch(e){ toast(L("The code is damaged: ","O código está danificado: ")+e.message,5000) }
+}
 async function saveConfig(btn){
   if(needToken()) return;
   if(draft.orcid&&!normOrcid(draft.orcid)) return toast(L("That ORCID doesn't look valid","O ORCID não parece válido"),3500);
