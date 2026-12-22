@@ -14,7 +14,8 @@ import {
   parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
 import { makeScorer } from "./score.mjs";
-import { isEvent, inField, sameEvent, uniqueEvents, curatedEvents } from "./events.mjs";
+import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEvents } from "./events.mjs";
+import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -274,6 +275,55 @@ function rescore() {
 }
 
 // ---- 4. conferences and events --------------------------------------------------------
+// The conferences chosen for the field: conferences.json plus what their own sites say since.
+// feed.sites keeps, by id, the changes read from each site and when it was last read;
+// feed.editions keeps the editions found after those in the file.
+async function page(url, ms = 15000) {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "Lume/1.0 (research alerts; GitHub Actions)" }, signal: AbortSignal.timeout(ms) });
+    return { status: r.status, text: r.ok ? await r.text() : "", wait: +r.headers.get("retry-after") || 0 };
+  } catch { return { status: 0, text: "" } }
+}
+async function conferences() {
+  feed.sites ||= {}; feed.editions ||= [];
+  const file = readJSON(path.join(ROOT, "conferences.json"), []).filter(e => e && e.id && e.name);
+  feed.editions = feed.editions.filter(e => !file.some(f => f.id === e.id));
+  const all = () => [...file, ...feed.editions].map(e => ({ ...e, ...((feed.sites[e.id] || {}).set) }));
+  const known = new Set(all().map(e => e.id));
+  for (const id of Object.keys(feed.sites)) if (!known.has(id)) delete feed.sites[id];
+  const series = e => e.series || e.id.replace(/-?\d{4}$/, "");
+  const tally = { read: 0, changed: 0, refused: 0, editions: 0 };
+  for (const e of all()) {
+    const s = feed.sites[e.id] ||= {};
+    // each site once a week is enough; one still without dates, every day
+    if (now - (s.at || 0) < (e.start ? 6.5 : 0.8) * DAY || !/^https?:/.test(e.url || "")) continue;
+    s.at = now;
+    const last = !all().some(x => x !== e && x.id !== e.id && series(x) === series(e) && (x.start || "") > (e.start || ""));
+    let html = "";
+    if (!e.start || (e.end || e.start) >= today) {
+      const p = await page(e.url); html = p.text;
+      if (html) {
+        tally.read++; s.ok = today;
+        const set = refresh(e, html, today);
+        if (Object.keys(set).length) { s.set = { ...s.set, ...set }; tally.changed++; log(`  ${e.id}: ${JSON.stringify(set)}`) }
+      } else { tally.refused++; log(`  ${e.id}: site not read (${p.status || "no answer"})`); s.at = now - 5.7 * DAY } // again tomorrow
+      await sleep(1000);
+    }
+    // looking for the next edition once a month is enough
+    if (!last || !e.start || now - (s.nextAt || 0) < 28 * DAY) continue;
+    s.nextAt = now;
+    for (const n of nextUrls(e)) {
+      if (n.year) await sleep(1500);
+      const h = n.year ? (await page(n.url, 8000)).text : html || (await page(n.url)).text;
+      const ed = h && nextEdition(e, n, h, today);
+      if (ed && !known.has(ed.id)) { feed.editions.push(ed); known.add(ed.id); tally.editions++; log(`  new edition: ${ed.id} ${ed.start} ${ed.url}`); break }
+    }
+  }
+  // editions that are over and have a newer one are no longer needed
+  feed.editions = feed.editions.filter(e => (e.end || "9") >= today || !feed.editions.some(x => series(x) === series(e) && x.start > e.start));
+  log(`Conference sites: ${tally.read} read, ${tally.changed} changed, ${tally.refused} not read, ${tally.editions} new editions`);
+  return curatedEvents(all().map(({ next, series, ...e }) => e), today);
+}
 async function events() {
   const kws = (config.conferenceKeywords || []).map(s => String(s).trim()).filter(Boolean);
   const seen = new Set(feed.seen.keywords);
@@ -282,8 +332,8 @@ async function events() {
   // an event already in the list under another number keeps the entry it has
   const fresh = list => uniqueEvents(list).filter(e => !feed.events.some(x => x.id !== e.id && sameEvent(x, e)));
   // the meetings of the field, kept by hand in conferences.json, come first
-  const curated = curatedEvents(readJSON(path.join(ROOT, "conferences.json"), []), today), ids = new Set(curated.map(e => e.id));
-  feed.events = feed.events.filter(e => e.source === "curated" ? ids.has(e.id) : fits(e) && !curated.some(c => sameEvent(c, e)));
+  const curated = await conferences(), ids = new Set(curated.map(e => e.id));
+  feed.events = feed.events.filter(e => e.source === "curated" ? ids.has(e.id) : (["worldwide", "euchems"].includes(e.source) ? inCore(e, kws) : fits(e)) && !curated.some(c => sameEvent(c, e)));
   added.push(...mergeItems(feed.events, curated, { now, baseline: !feed.seen.curated, update: (old, it) => Object.assign(old, it) }));
   feed.seen.curated = true;
   feed.events = uniqueEvents(feed.events);
@@ -323,6 +373,46 @@ async function events() {
     added.push(...mergeItems(feed.events, list, { now, baseline: !feed.seen.confident, update: (old, it) => Object.assign(old, { ...it, found: old.found, baseline: old.baseline }) }));
     feed.seen.confident = true;
     log(`Events ConfIDent: ${list.length} upcoming`);
+  });
+  // EuChemS: the calendar of the European chemical societies
+  await step("events EuChemS", async () => {
+    const all = parseIcs(await get("https://www.euchems.eu/events/?ical=1", { json: false })).filter(e => e.end >= today);
+    const list = fresh(all.filter(e => isEvent({ ...e, acronym: "" }) && inCore(e, kws)).map(({ uid, ...e }) => ({ id: "eu-" + uid.split("@")[0], acronym: e.name.slice(0, 80), deadline: "", source: "euchems", keywords: [], ...e })));
+    added.push(...mergeItems(feed.events, list, { now, baseline: !feed.seen.euchems, update: (old, it) => Object.assign(old, it) }));
+    feed.seen.euchems = true;
+    log(`Events EuChemS: ${list.length} of ${all.length} upcoming are in the field`);
+  });
+  // World Wide (world-wide.org): conferences by field. It limits how fast it is read, so this
+  // goes slowly, stops when told to, and opens only the pages of conferences not yet known.
+  // Once a day: "Check for news now" does not wait for it.
+  if (now - (feed.worldAt || 0) > 20 * 36e5) await step("events World Wide", async () => {
+    feed.worldAt = now;
+    const seenW = new Map(); let stop = false, waits = 0;
+    const read = async url => {
+      let p = await page(url);
+      if (p.status === 429 && p.wait <= 90 && waits++ < 2) { await sleep((p.wait || 60) * 1000 + 1000); p = await page(url) }
+      if (p.status === 429) stop = true;
+      await sleep(5000); return p;
+    };
+    for (const f of config.worldFields || ["computational-chemistry", "biochemistry", "structural-biology", "molecular-biophysics"]) {
+      if (stop) break;
+      const p = await read(`https://world-wide.org/${f}/conferences`);
+      for (const x of worldList(p.text)) seenW.set(x.url, x);
+    }
+    const want = [...seenW.values()].filter(x => inCore(x, kws)), list = [];
+    for (const x of want) {
+      const old = feed.events.find(e => e.id === "ww-" + x.url.split("/").pop());
+      if (!old && feed.events.some(e => sameName(e, x))) continue;   // already here from another source
+      if (stop || (old && now - (old.checked || 0) < 6.5 * DAY)) continue;
+      const p = await read(x.url);
+      const e = p.text && worldEvent(p.text, x.url, today);
+      if (e && e.end >= today) list.push({ ...e, checked: now });
+    }
+    const L = fresh(list);
+    added.push(...mergeItems(feed.events, L, { now, baseline: !feed.seen.worldwide, update: (old, it) => Object.assign(old, it) }));
+    if (seenW.size) feed.seen.worldwide = true;
+    for (const e of L) log(`  ${e.start} ${e.name}`);
+    log(`Events World Wide: ${want.length} of ${seenW.size} are in the field, ${L.length} new or updated${stop ? " (asked to slow down)" : ""}`);
   });
   feed.seen.keywords = [...new Set([...feed.seen.keywords, ...kws.map(k => k.toLowerCase())])];
   // keep events until a week after they end

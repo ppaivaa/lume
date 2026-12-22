@@ -24,14 +24,29 @@ export function inField(e, keywords = []) {
   });
 }
 
+// general calendars of chemistry and biology list far more than this field: there the title
+// must be about computational chemistry, enzymes, protein design or plastics, or have a keyword whole
+const MOLECULAR = "(?:chem\\w*|molecul\\w*|biomolec\\w*|macromolec\\w*|protein\\w*|enzym\\w*|polymer\\w*|drug|biophysic\\w*)";
+const IN_SILICO = "(?:comput\\w*|theoretical|quantum|simulations?|model+ing|in silico|digital|machine learning|artificial intelligence|electronic structure)";
+const CORE = new RegExp(`\\b${IN_SILICO}\\b.{0,60}\\b${MOLECULAR}\\b|\\b${MOLECULAR}\\b.{0,60}\\b${IN_SILICO}\\b|\\b(?:enzym\\w*|biocataly\\w*|biotransformations?|cheminformatics|molecular dynamics|free energy)\\b|\\bprotein (?:engineering|design|folding)\\b|\\b(?:plastics?|polymers?|polyurethanes?|polyesters?)\\b.{0,30}\\b(?:recycl|upcycl|degrad|biodegrad|depolymeri)\\w*`, "i");
+export const inCore = (e, keywords = []) => CORE.test(e.name) || keywords.some(k => words(k).length > 1 && ` ${words(e.name).join(" ")} `.includes(` ${words(k).join(" ")} `));
+
 // the same event under another number: publisher prefixes, years and acronyms in the name vary
 const plain = s => words(String(s || "").replace(/^\s*[\w/&. ]{2,20}--/, "").replace(/--.*$/, "").replace(/\([^)]*\)/g, " ")
+  .replace(/\b(gordon research (conference|seminar)|keystone symposi(a|um)|gr[cs])\b/gi, " ")
   .replace(/\b(19|20)\d\d\b/g, " ").replace(/\b\d+(st|nd|rd|th)\b/gi, " ")).join(" ");
 const short = s => String(s || "").toLowerCase().replace(/(19|20)\d\d/g, "").replace(/[^a-z0-9]/g, "");
+const subset = (a, b) => { const [p, q] = [words(plain(a.name)), words(plain(b.name))].sort((x, y) => x.length - y.length); return p.length >= 3 && p.every(w => q.includes(w)) };
+// for a list that gives names and no dates; seminars and conferences of one series differ
+const kind = e => /\bseminar\b|\bGRS\b/i.test(e.name);
+export const sameName = (a, b) => kind(a) === kind(b) && subset(a, b);
 export function sameEvent(a, b) {
   if ((a.start || "") !== (b.start || "")) return false;
   if (plain(a.name) && plain(a.name) === plain(b.name)) return true;
-  return !!a.start && short(a.acronym).length > 2 && short(a.acronym) === short(b.acronym);
+  if (!a.start) return false;
+  // one title inside the other: "Keystone Symposia: X" and "X", "GRC X: this year's theme" and "X"
+  if (subset(a, b)) return true;
+  return short(a.acronym).length > 2 && short(a.acronym) === short(b.acronym);
 }
 // keeps the first of each, with the keywords and the deadline of the others
 export function uniqueEvents(list) {

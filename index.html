@@ -669,7 +669,7 @@ function tIcon(t,follow){ const k=follow?null:(TI_RULES.find(([re])=>re.test(t))
 const isFollow=t=>(feed.following||[]).includes(t);
 const secIcon=k=>`<span class="si">${I[k]}</span>`;
 const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")],["lista",L("Reading","Leitura")]];
-const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent",curated:L("Lume's list","Lista da Lume")};
+const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent",curated:L("Lume's list","Lista da Lume"),euchems:"EuChemS",worldwide:"World Wide"};
 
 /* ---------- pieces ---------- */
 const linkOf=x=>x.doi?"https://doi.org/"+x.doi:(x.url||(x.id&&/^W\d+$/.test(x.id)?"https://openalex.org/"+x.id:""));
@@ -807,13 +807,42 @@ function vEventos(){
   if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,L("No keywords","Sem palavras-chave"),L("Choose keywords to search for conferences.","Escolhe palavras-chave para procurar conferências."),`<button class="btn primary" data-a="settings">${L("Choose","Escolher")}</button>`);
   if(E.length&&F.eventos==="proximos") o+=`<div class="calbox"><span>${L("Have these in your calendar, always up to date.","Tem-nos no teu calendário, sempre atualizados.")}</span><button class="addbtn" data-a="calsub">${L("Subscribe","Subscrever")}</button></div>`;
   if(!E.length) return o+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
+  const add=`<div style="text-align:center;margin:18px 0 0"><button class="btn" data-a="confadd">${L("Add a conference","Adicionar conferência")}</button></div>`;
   const srcs=[...new Set(E.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
   if(F.eventos!=="proximos") return o+list(E)+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
   let cur="", chunk=[];
   const flush=()=>{ if(chunk.length){ o+=`<div class="month">${cur==="tbd"?L("Date TBA","Data por anunciar"):MONL[+cur.slice(5)-1]+" "+cur.slice(0,4)}</div>`+list(chunk); chunk=[] } };
   for(const e of E){ const k=e.start?e.start.slice(0,7):"tbd"; if(k!==cur){ flush(); cur=k } chunk.push(e) }
   flush();
-  return o+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
+  return o+add+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
+}
+/* a conference added by hand goes to conferences.json; the daily job reads its site for dates */
+function openConfAdd(){
+  if(needToken()) return;
+  const sh=$("#sheet"); sh.className="sheet"; sh.dataset.mode="confadd"; delete sh.dataset.id;
+  const f=(id,l,t,ph)=>`<div class="item"><div class="lbl">${l}</div><input class="field" id="${id}" type="${t}" placeholder="${ph||""}" autocomplete="off"></div>`;
+  sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Add a conference","Adicionar conferência")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
+    <div class="grp">${f("cname",L("Name","Nome"),"text","WATOC 2028")}${f("curl",L("Website","Site"),"url","https://…")}</div>
+    <div class="grp" style="margin-top:10px">${f("cstart",L("Starts","Começa"),"date")}${f("cend",L("Ends","Acaba"),"date")}${f("cdead",L("Abstract deadline","Prazo dos resumos"),"date")}${f("cwhere",L("Place","Local"),"text")}</div>
+    <p class="help">${L("Only the name and the website are needed. If you leave the dates empty, Lume tries to read them from the site every day, and keeps them up to date.","Só o nome e o site são precisos. Se deixares as datas vazias, a Lume tenta lê-las no site todos os dias e mantém-nas atualizadas.")}</p>
+    <button class="btn primary full" data-a="confsave" style="margin-top:14px">${L("Add","Adicionar")}</button>`;
+  openSheet();
+}
+async function saveConf(btn){
+  const v=id=>$("#"+id).value.trim(), name=v("cname"); let url=v("curl"); if(url&&!/^https?:/i.test(url)) url="https://"+url;
+  try{ if(!name||!new URL(url).hostname.includes(".")) throw 0 }catch(_){ return toast(L("Write the name and the website","Escreve o nome e o site"),3000) }
+  const start=v("cstart"), end=v("cend")||start;
+  if(end<start||(v("cend")&&!start)) return toast(L("Check the dates: it ends before it starts","Confirma as datas: acaba antes de começar"),3500);
+  btn.disabled=true;
+  try{
+    const list=JSON.parse(decodeURIComponent(escape(atob((await gh(`/repos/${repo()}/contents/conferences.json`)).content.replace(/\n/g,"")))));
+    const slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"conf";
+    let id=slug; for(let i=2;list.some(e=>e.id===id);i++) id=slug+"-"+i;
+    list.push({id,acronym:name.slice(0,80),name,start,end,where:v("cwhere"),deadline:v("cdead"),url});
+    await putFile("conferences.json","[\n"+list.map(e=>"  "+JSON.stringify(e)).join(",\n")+"\n]\n","Add a conference");
+    closeSheet(); await runNow({});
+  }catch(err){ toast(L("Couldn't save: ","Não foi possível guardar: ")+err.message,5000) }
+  btn.disabled=false;
 }
 let topicsOpen=LS.get("topicsOpen",true);
 /* ---------- reading list ---------- */
@@ -1220,6 +1249,8 @@ document.addEventListener("click",e=>{
   if(a==="whofollow"){ followAuthor(t.dataset.aid,t.dataset.name).finally(render); return render() }
   if(a==="retok"){ (S.retOk||={})[t.dataset.w]=1; saveS(); return render() }
   if(a==="calsub") return showCalendar();
+  if(a==="confadd") return openConfAdd();
+  if(a==="confsave") return saveConf(t);
   if(a==="calcopy"){ navigator.clipboard&&navigator.clipboard.writeText(calUrl()).then(()=>toast(L("Link copied","Ligação copiada"))); return }
   if(a==="searchall"){ const q=query; go("lista"); $("#libq").value=q; return libSearch() }
   if(a==="libsearch") return libSearch();

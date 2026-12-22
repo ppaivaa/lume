@@ -154,3 +154,49 @@ test("conferences.json can be read", () => {
   }
   assert.equal(curatedEvents(list, "9999-01-01").length, 0);
 });
+import { dateRanges, abstractDeadline, refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
+import { inCore, sameEvent } from "./events.mjs";
+test("reads the dates of a conference site as people write them", () => {
+  const one = s => { const [r] = dateRanges(s); return r && [r.start, r.end] };
+  assert.deepEqual(one("July 18 - 23, 2027"), ["2027-07-18", "2027-07-23"]);
+  assert.deepEqual(one("August 29 – September 3, 2027"), ["2027-08-29", "2027-09-03"]);
+  assert.deepEqual(one("6–9 September 2027"), ["2027-09-06", "2027-09-09"]);
+  assert.deepEqual(one("from 31 March to 2 April 2027 in Porto"), ["2027-03-31", "2027-04-02"]);
+  assert.equal(one("between 2 and 60 May 2027"), undefined);
+  const o = { start: "2027-07-01", today: "2026-12-22" };
+  assert.equal(abstractDeadline("Oral abstract submission deadline: 1 March 2027. Notification of accepted abstracts by 5 January 2027", o), "2027-03-01");
+  assert.equal(abstractDeadline("Applications for this meeting must be submitted by June 20, 2027 .", o), "2027-06-20");
+  assert.equal(abstractDeadline("Early registration deadline January 28, 2027", o), "");
+});
+test("a site changes what is known only when it is clear", () => {
+  const e = { id: "x-2027", acronym: "X 2027", name: "3rd X Meeting", start: "2027-07-18", end: "2027-07-23", deadline: "", url: "https://x.org/2027/", next: "https://x.org/{year}/" }, t = "2026-12-22";
+  assert.deepEqual(refresh(e, "<p>July 18 - 23, 2027</p> related: June 6 - 11, 2027", t), {});
+  assert.deepEqual(refresh(e, "<p>New dates: July 25 - 30, 2027</p>", t), { start: "2027-07-25", end: "2027-07-30" });
+  assert.deepEqual(refresh(e, "July 25 - 30, 2027 or June 6 - 11, 2027", t), {});
+  assert.deepEqual(refresh({ ...e, start: "", end: "" }, '<script type="application/ld+json">{"@type":"Event","startDate":"2027-07-18T09:00","endDate":"2027-07-20"}</script>', t), { start: "2027-07-18", end: "2027-07-20" });
+  assert.deepEqual(nextUrls(e).map(u => u.url), ["https://x.org/2028/", "https://x.org/2029/", "https://x.org/2030/"]);
+  const n = nextEdition(e, nextUrls(e)[1], "X Meeting July 15 - 20, 2029. Next to it: Y, June 3 - 8, 2029", t);
+  assert.deepEqual([n.id, n.acronym, n.name, n.start, n.next], ["x-2029", "X 2029", "X Meeting", "2029-07-15", e.next]);
+  // a page that lists several meetings
+  const c = { id: "comp-2027", acronym: "CompChem 2027", name: "CompChem", start: "2027-09-06", end: "2027-09-09", url: "https://e.eu/" };
+  assert.equal(nextEdition(c, nextUrls(c)[0], "CompChem 2027 6 – 9 September 2027 11th Chemistry Congress 2 – 6 July 2028", t), null);
+  assert.equal(nextEdition(c, nextUrls(c)[0], "CompChem 2027 6 – 9 September 2027 CompChem 2029 Lisbon 2 – 6 July 2029", t).id, "comp-2029");
+  assert.equal(nextEdition(e, nextUrls(e)[0], "July 18 - 23, 2027", t), null);
+});
+test("reads the EuChemS and World Wide calendars", () => {
+  const [a, b] = parseIcs("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:4@e.eu\r\nDTSTART;VALUE=DATE:20270905\r\nDTEND;VALUE=DATE:20270910\r\nURL:https://e.eu/x\r\nSUMMARY:Computational\r\n  Chemistry\\, Days\r\nLOCATION:Hall 3\\, Barcelona\\, Spain\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:5@e.eu\r\nDTSTART:20270130T230000Z\r\nDTEND:20270204T230000Z\r\nSUMMARY:W\r\nEND:VEVENT");
+  assert.deepEqual([a.name, a.start, a.end, a.where], ["Computational Chemistry, Days", "2027-09-05", "2027-09-09", "Barcelona, Spain"]);
+  assert.deepEqual([b.start, b.end], ["2027-01-31", "2027-02-04"]);
+  const u = "https://world-wide.org/conference/comp-x", ld = x => `<script type="application/ld+json">${JSON.stringify(x)}</script>`;
+  assert.deepEqual(worldList(ld({ "@type": "ItemList", itemListElement: [{ name: "Comp X", url: u }, { name: "bad", url: "javascript:1" }] })), [{ name: "Comp X", url: u }]);
+  const w = worldEvent(ld({ "@type": "EducationEvent", name: "Comp X", startDate: "2027-05-01", endDate: "2027-05-03", location: { "@type": "Place", name: "Lisbon" }, offers: [{ url: "https://x.org" }] }), u, "2026-12-22");
+  assert.deepEqual([w.id, w.start, w.end, w.where, w.url], ["ww-comp-x", "2027-05-01", "2027-05-03", "Lisbon", "https://x.org"]);
+});
+test("general calendars: only the core of the field", () => {
+  const ok = n => inCore({ name: n }, ["structural biology", "computational chemistry"]);
+  for (const n of ["Computational Design and Modeling of Biomolecules", "Quantum Chemistry School", "Biocatalysis Days", "Plastics Recycling and Upcycling GRC 2027", "CCP4 Study Weekend 2027: Structural Biology on the Move"]) assert.ok(ok(n), n);
+  for (const n of ["8th European Inorganic Chemistry Conference", "Cancer Biology Across Scales", "International Mass Spectrometry School", "EuroFoodChem XXIV", "Receptor Tyrosine Kinase Signaling"]) assert.ok(!ok(n), n);
+  const s = "2027-03-29";
+  assert.ok(sameEvent({ name: "Keystone Symposia: Computational Design and Modeling of Biomolecules", start: s }, { name: "Computational Design and Modeling of Biomolecules", start: s }));
+  assert.ok(!sameEvent({ name: "Gordon Research Conference: Protein Engineering", start: "2027-07-25" }, { name: "Protein Engineering — Gordon Research Seminar", start: "2027-07-24" }));
+});
