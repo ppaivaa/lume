@@ -130,7 +130,7 @@ export async function extras(ctx) {
     // refuses, so it gets two minutes a day and carries on the next day
     const due = own.filter(w => w.doi && w.cited_by_count > 0).filter(w => { const a = C.asked[shortId(w.id)]; return !a || a.n !== w.cited_by_count || a.at < isoDay(now - 21 * DAY) }).sort((a, b) => (C.asked[shortId(a.id)] ? 1 : 0) - (C.asked[shortId(b.id)] ? 1 : 0));
     const until = Date.now() + 120e3;
-    let asked = 0, got = 0;
+    let asked = 0, got = 0, pause = 1500;
     for (const w of due) {
       if (Date.now() > until) break;
       try {
@@ -140,12 +140,13 @@ export async function extras(ctx) {
           put(shortId(w.id), { doi: String((p.externalIds || {}).DOI || "").toLowerCase(), title: p.title || "", s, src: "s2" }); got++;
         }
         C.asked[shortId(w.id)] = { n: w.cited_by_count, at: today };
-        asked++;
+        asked++; pause = 1500;
       } catch (e) {
         if (e.status === 404) C.asked[shortId(w.id)] = { n: w.cited_by_count, at: today };
-        else if (e.status !== 429) log(`  Semantic Scholar, ${ownDoi(w)}: ${e.message}`);
+        else if (e.status === 429) pause = Math.min(pause * 2, 60000); // still refusing: slow down
+        else log(`  Semantic Scholar, ${ownDoi(w)}: ${e.message}`);
       }
-      await sleep(1500);
+      await sleep(pause);
     }
     for (const k of Object.keys(C.tried)) if (C.tried[k] < isoDay(now - 400 * DAY)) delete C.tried[k];
     for (const k of Object.keys(C.by)) if (notMine.has(k)) delete C.by[k];
@@ -164,7 +165,7 @@ export async function extras(ctx) {
         last = Object.assign(new Error("HTTP " + r.status), { status: r.status });
         if (r.status !== 429 && r.status < 500) break;
       } catch (e) { last = e }
-      if (i < tries - 1) await sleep(wait * (i + 1));
+      if (i < tries - 1) await sleep(wait * 2 ** i); // exponential backoff
     }
     throw last;
   }
