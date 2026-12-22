@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lume: month in review</title>
+<meta name="description" content="New citations and the closest papers of the month">
+<meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141310" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/lume.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-ext-400-italic.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-serif-4-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-serif-4-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-serif-4-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{color-scheme:light dark;--bg:#F6F3EC;--ink:#1C1B18;--ink2:#55514A;--ink3:#76716A;--hair:rgba(28,27,24,.15);--accent:#A23B1E;
+  --sans:"IBM Plex Sans",-apple-system,system-ui,sans-serif;--serif:"Source Serif 4","New York",Georgia,serif}
+@media (prefers-color-scheme:dark){:root{--bg:#141310;--ink:#ECE7DC;--ink2:#B3AC9F;--ink3:#928B7F;--hair:rgba(236,231,220,.16);--accent:#E0805F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+a{color:inherit;text-decoration:none}
+.page{max-width:680px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}
+nav{display:flex;gap:18px;align-items:center;margin-bottom:22px;font-size:14px}
+nav a,nav button{border:0;background:none;font:inherit;font-weight:500;color:var(--accent);cursor:pointer;padding:6px 0}
+nav .sp{flex:1}
+.rule{display:flex;justify-content:space-between;align-items:baseline;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);padding:6px 0;font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.12em}
+.rule b{font:600 22px var(--serif);letter-spacing:-.01em;text-transform:none}
+h1{font:600 44px/1.05 var(--serif);letter-spacing:-.02em;margin:26px 0 8px;text-wrap:balance}
+.by{color:var(--ink2);margin:0}
+.lead{font:400 20px/1.45 var(--serif);margin:18px 0 0;max-width:34em}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin:26px 0 0}
+.nums div{padding:14px 0 12px}.nums div+div{border-left:1px solid var(--hair);padding-left:16px}
+.nums b{display:block;font:600 34px/1 var(--serif);font-variant-numeric:tabular-nums}
+.nums span{display:block;font-size:12.5px;color:var(--ink3);margin-top:5px}
+h2{font:600 25px/1.15 var(--serif);letter-spacing:-.01em;border-top:3px solid var(--ink);padding-top:12px;margin:46px 0 6px}
+ol,ul{list-style:none;margin:0;padding:0}
+li{padding:14px 0;border-bottom:1px solid var(--hair);break-inside:avoid}
+li .m{font-size:12.5px;color:var(--ink3)}
+li .t{display:block;font:600 18px/1.32 var(--serif);margin:2px 0 3px;overflow-wrap:anywhere}
+a.t:hover{color:var(--accent)}
+li .c{font-size:13.5px;color:var(--ink2);margin-top:5px}
+li.n{display:flex;gap:16px;align-items:baseline}
+li.n b{font:600 24px/1 var(--serif);min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+li.n span{font:400 17px/1.35 var(--serif)}
+.none{color:var(--ink2);padding:10px 0}
+footer{margin-top:40px;font-size:12.5px;color:var(--ink3)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#say{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#say.on{opacity:1}
+@media (max-width:480px){h1{font-size:36px}.nums b{font-size:28px}}
+@media print{:root{--bg:#fff;--ink:#111;--ink2:#444;--ink3:#666;--hair:#ccc;--accent:#8a3218}nav,#say{display:none}.page{padding:0;max-width:none}h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<div class="page"><nav id="nav"></nav><main id="main"></main></div><div id="say" role="status"></div>
+<script>
+"use strict";
+const Q=new URLSearchParams(location.search), PT=Q.get("lang")==="pt", L=(en,pt)=>PT?pt:en;
+document.documentElement.lang=L("en","pt-PT");
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MON=L(["January","February","March","April","May","June","July","August","September","October","November","December"],["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]);
+const now=new Date().toISOString().slice(0,7), ym=/^\d{4}-(0[1-9]|1[0-2])$/.test(Q.get("m")||"")?Q.get("m"):now;
+const title=`${MON[+ym.slice(5)-1]} ${L("","de ")}${ym.slice(0,4)}`;
+const day=s=>{ const [y,m,d]=String(s).split("-").map(Number); return d?new Date(y,m-1,d).toLocaleDateString(L("en-GB","pt-PT"),{day:"numeric",month:"long",year:"numeric"}):String(s||"") };
+const num=n=>Number(n||0).toLocaleString(L("en-GB","pt-PT"));
+const href=x=>x.doi?"https://doi.org/"+x.doi:/^https?:/.test(x.url||"")?x.url:"";
+const say=t=>{ $("#say").textContent=t; $("#say").classList.add("on"); setTimeout(()=>$("#say").classList.remove("on"),2200) };
+document.title=`Lume: ${title}`;
+$("#nav").innerHTML=`<a href="./">‹ Lume</a><span class="sp"></span><button id="print">${L("Print or PDF","Imprimir ou PDF")}</button><button id="share">${L("Share","Partilhar")}</button>`;
+$("#print").addEventListener("click",()=>print());
+$("#share").addEventListener("click",async()=>{
+  const url=location.href.split("#")[0];
+  if(navigator.share){ try{ await navigator.share({title:document.title,url}); return }catch(e){ if(e.name==="AbortError") return } }
+  try{ await navigator.clipboard.writeText(url); say(L("Link copied","Ligação copiada")) }catch(_){ prompt(L("Copy this link:","Copia esta ligação:"),url) }
+});
+const paper=(x,extra)=>{ const h=href(x), t=esc(x.title); return `<li><div class="m">${esc([x.venue,day(x.date)].filter(Boolean).join(" · "))}</div>${h?`<a class="t" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`:`<span class="t">${t}</span>`}<div class="m">${esc(x.authors)}</div>${extra||""}</li>` };
+function show(r){
+  const T=r.totals, n=r.citesN, one=n===1;
+  const lead=n?L(`${num(n)} new ${one?"paper":"papers"} cited this work${r.venues>1?`, in ${num(r.venues)} different journals and archives`:""}.`,`${num(n)} ${one?"artigo novo citou":"artigos novos citaram"} este trabalho${r.venues>1?`, em ${num(r.venues)} revistas e arquivos diferentes`:""}.`):L("No new citations this month.","Sem citações novas este mês.");
+  $("#main").innerHTML=`<div class="rule"><b>Lume</b><span>${ym===now?L("Month so far","Mês até hoje"):L("Month in review","Resumo do mês")}</span></div>
+    <h1>${esc(title)}</h1>${r.name?`<p class="by">${esc([r.name,r.inst].filter(Boolean).join(", "))}</p>`:""}<p class="lead">${lead}</p>
+    <div class="nums"><div><b>${num(n)}</b><span>${L(one?"new citation":"new citations",one?"citação nova":"citações novas")}</span></div>${T?`<div><b>${num(T.cites)}</b><span>${L("citations in total","citações no total")}</span></div><div><b>${num(T.h)}</b><span>${L("h-index","índice h")}${T.hUp>0?` (+${T.hUp})`:""}</span></div>`:""}</div>
+    ${r.most.length?`<h2>${L("Most cited this month","Os mais citados neste mês")}</h2><ol>${r.most.map(w=>`<li class="n"><b>${num(w.n)}</b><span>${esc(w.title)}</span></li>`).join("")}</ol>`:""}
+    ${n?`<h2>${L("Who cited","Quem citou")}</h2><ul>${r.cites.map(c=>paper(c,`<div class="c">${L("Cites","Cita")} <i>${c.cited.map(esc).join("</i>; <i>")}</i></div>`)).join("")}</ul>${n>r.cites.length?`<p class="none">${L(`The ${r.cites.length} most recent of ${n}.`,`Os ${r.cites.length} mais recentes de ${n}.`)}</p>`:""}`:""}
+    ${r.papers.length?`<h2>${L("Closest new papers","Os artigos novos mais próximos")}</h2><ul>${r.papers.map(p=>paper(p,`<div class="c">${L(`${p.score}% match with this work`,`${p.score}% de proximidade a este trabalho`)}</div>`)).join("")}</ul>`:""}
+    <footer>${L("Self-citations are left out. Data from OpenAlex, collected by Lume.","As autocitações não contam. Dados do OpenAlex, recolhidos pela Lume.")}</footer>`;
+}
+fetch(`data/months/${ym}.json`,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(show).catch(()=>{ $("#main").innerHTML=`<div class="rule"><b>Lume</b></div><h1>${esc(title)}</h1><p class="lead">${L("There is no review for this month.","Não há resumo deste mês.")}</p>` });
+</script>
+</body>
+</html>

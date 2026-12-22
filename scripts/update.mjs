@@ -15,6 +15,7 @@ import {
 } from "./lib.mjs";
 import { makeScorer } from "./score.mjs";
 import { isEvent, inField, sameEvent, uniqueEvents, curatedEvents } from "./events.mjs";
+import { extras } from "./extras-job.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONFIG = path.join(ROOT, "config.json");
@@ -36,6 +37,7 @@ feed.watch ||= [];
 feed.pending ||= {};
 let SCORE = () => null;     // paper -> 0..100, see score.mjs
 let REFS = [];              // papers you cite most often (OpenAlex ids)
+let WORKS = [];             // your papers as OpenAlex returned them
 const RELATED = "Related to your work";
 
 // ---- network -----------------------------------------------------------------
@@ -89,6 +91,7 @@ async function profile() {
     works = works.concat(r.results || []);
     if ((r.results || []).length < 200) break;
   }
+  WORKS = works;
   feed.myWorks = works.map(w => ({
     id: shortId(w.id), title: (w.title || "Untitled").replace(/\s+/g, " "),
     doi: (w.doi || "").replace(/^https?:\/\/doi\.org\//, ""), year: w.publication_year,
@@ -416,6 +419,9 @@ if (mode === "weekly") {
   msgs = notifications({ papers: alertPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0, lang });
   const pub = publishedNote(newPublished, lang); if (pub) msgs.unshift(pub);
 }
+
+// who cites you most, retractions, the month in review, citation sentences, calendar
+msgs.push(...((await step("extras", () => extras({ feed, config, now, oa, sleep, log, step, DATA: path.dirname(FEED), ROOT, DRY, works: WORKS }))) || []));
 
 feed.updated = new Date(now).toISOString();
 feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, published: newPublished.length, errors });

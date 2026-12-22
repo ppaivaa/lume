@@ -36,7 +36,8 @@ The first check only records what already exists, so you are not flooded with al
 | Your settings | `config.json` (edited by the app) |
 | Results | `data/feed.json` (written by the daily job) |
 | Devices with notifications | `data/devices/*.json`, encrypted |
-| Daily job | `.github/workflows/update.yml` and `scripts/update.mjs` |
+| More results | `data/citers.json`, `data/contexts.json`, `data/months/`, `data/lume.ics` (written by the daily job) |
+| Daily job | `.github/workflows/update.yml`, `scripts/update.mjs` and `scripts/extras-job.mjs` |
 
 - **Papers:** OpenAlex, searching titles and abstracts, published in the last 7 days (adjustable). Your own papers are left out.
 - **Citations:** your ORCID leads to your OpenAlex profile. Google Scholar has no public access, so it is not used. Self-citations are marked and do not trigger alerts.
@@ -56,6 +57,11 @@ The first check only records what already exists, so you are not flooded with al
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
 - **Zotero:** with your Zotero user ID and an API key (zotero.org/settings/keys, write access), any paper can be sent to your library, optionally into one collection.
 - **Search and keyboard:** the magnifier (or `/` on a Mac) searches everything already in Lume, including your notes, on the device and offline. On a Mac, `j`/`k` move through a list, `s` saves, `e` archives, `o` opens the paper, `1`–`5` switch tabs and `?` shows them all.
+- **Who cites you most:** Citations → Most often lists the people and institutions with two or more papers citing yours, over all years, with a Follow button. Self-citations are left out and co-authors are hidden unless you ask for them.
+- **Retractions:** every day the job checks your papers, everything they cite and your reading list against the retractions OpenAlex knows (from Retraction Watch), links the notice through Crossref and sends an alert for new ones.
+- **Month in review:** `month.html` shows new citations, who made them and the closest papers of a month, ready to share or print. It is made only from the public feed; the reading list and your notes never enter it. An alert with last month's page arrives at the start of each month.
+- **How they cite you:** the sentence in which a paper cites yours, from Semantic Scholar and, for open-access papers, from the full text in Europe PMC. Not every paper has one, and both sources are slow, so they fill in over several days. Semantic Scholar often refuses requests without a key; a free one (semanticscholar.org/product/api), saved as the secret `SEMANTIC_SCHOLAR_KEY`, is optional.
+- **Calendar:** Events → Subscribe adds `data/lume.ics` to any calendar app, with conferences and submission deadlines that update by themselves.
 - The job runs every day at 07:15 Lisbon time (08:15 in summer), whenever you change the settings, and when you tap **Check for news now**.
 
 ## Privacy

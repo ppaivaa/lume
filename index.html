@@ -144,6 +144,31 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .side .foot .link{padding:0 0 6px;font-size:12px;color:var(--ink3);display:block}
 .side .foot .link:hover{color:var(--ink)}
 
+.who-row{display:flex;gap:12px;align-items:center;padding:12px 14px 12px 16px;cursor:pointer;position:relative}
+.who-row+.who-row::before,.who-works+.who-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--hair)}
+.who-row .n{font:700 21px/1 var(--display);min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.who-row .b{flex:1;min-width:0}
+.who-row .b b{display:block;font-size:15.5px;font-weight:600;line-height:1.3}
+.who-row .b small{display:block;font-size:12.5px;color:var(--ink3);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who-works{padding:0 14px 12px 58px}
+.who-works a{display:block;padding:7px 0;font-size:14px;line-height:1.35}
+.who-works a small{display:block;color:var(--ink3);font-size:12px;margin-top:1px}
+.who-works a:hover{color:var(--accent)}
+.pill.red{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
+.retr{padding:13px 14px 13px 16px;position:relative}
+.retr+.retr::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--hair)}
+.retr .t{font-size:15px;font-weight:600;line-height:1.32;margin:5px 0 4px;overflow-wrap:anywhere}
+.retr .a{font-size:13px;color:var(--ink2)}
+.retr .do{display:flex;gap:18px;margin-top:4px}
+.quote{border-left:2px solid var(--accent);padding:1px 0 1px 12px;margin:9px 0 0;font:italic 15px/1.5 var(--serif);color:var(--ink)}
+.quotes>small{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:9px}
+.quotes .for{margin-top:12px;font-size:13.5px;color:var(--ink2)}
+.quotes .for:first-of-type{margin-top:0}
+.months{display:flex;flex-wrap:wrap;gap:8px}
+.months a small{color:var(--ink3);font-size:12px}
+.calbox{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:0 2px}
+.calbox span{flex:1;font-size:13px;color:var(--ink3);line-height:1.4}
+
 /* ---------- main column and detail pane ---------- */
 main{flex:1;min-width:0;padding:0 16px calc(100px + var(--safe-b))}
 .col{max-width:720px;margin:0 auto}
@@ -413,6 +438,11 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=editorial] .searchbox{box-shadow:none;border:1px solid var(--hair);border-radius:3px;background:var(--card)}
 [data-theme=editorial] .searchbox button{border-radius:2px;background:var(--ink);color:var(--bg)}
 [data-theme=editorial] .addbtn{border-radius:2px}
+[data-theme=editorial] .who-row,[data-theme=editorial] .retr{padding-left:2px;padding-right:2px}
+[data-theme=editorial] .who-row+.who-row::before,[data-theme=editorial] .who-works+.who-row::before,[data-theme=editorial] .retr+.retr::before{left:0}
+[data-theme=editorial] .who-works{padding-left:44px}
+[data-theme=editorial] .who-row .n{font:600 24px/1 var(--serif)}
+[data-theme=editorial] .who-row .b b,[data-theme=editorial] .retr .t{font:600 17px/1.3 var(--serif)}
 [data-theme=editorial] .d-title{font:600 27px/1.2 var(--serif)}
 [data-theme=editorial] .d-abs{font-size:16.5px;line-height:1.62}
 [data-theme=editorial] .d-box,[data-theme=editorial] .aubox{border-radius:3px}
@@ -527,7 +557,7 @@ function toggleLib(x){
 let prevVisit=LS.get("lastVisit",0);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
 let view=(location.hash||"#hoje").slice(1);
-const F={libsec:"",secman:false,libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
+const F={quem:"people",libsec:"",secman:false,libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
 const isNew=x=>!x.baseline&&!S.read[x.id]&&x.found>prevVisit;
 const unread=x=>!S.read[x.id];
 
@@ -560,6 +590,7 @@ async function load(){
   const old=Object.keys(S.saved).filter(id=>!inLib(id)).map(id=>[...(feed.papers||[]),...(feed.citations||[])].find(x=>x.id===id)).filter(Boolean);
   if(old.length){ old.forEach(x=>{ LIB.push(libKeep(x)); delete S.saved[x.id] }); saveS(); saveLib("Reading list from saved papers") }
   config=config||{};
+  for(const k in X) delete X[k]; // read again what the daily job may have changed
   rescore();
   LS.set("lastVisit",Date.now());
   render();
@@ -617,6 +648,7 @@ const I={
   get lista(){ return this.lib },
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.8v.1"/></svg>',
   close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>',
 };
 /* thematic icons for topics, chosen from the words of the topic */
@@ -649,7 +681,7 @@ function row(x){
   return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}">
     <span class="lead-dot" style="background:${unread(x)?c:"transparent"}"></span>
     <div class="body">
-      <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0])):""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span>${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
+      <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0])):""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span>${retPill(x.id)}${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
       <div class="t">${esc(x.title)}</div>
       <div class="a">${esc(x.authors||"")}</div>${note}${(()=>{const it=view==="lista"&&libItem(x.id); return it&&((it.tags||[]).length||it.note)?`<div class="ltags">${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}${it.note?`<span style="border:0;color:var(--ink3)">✎ ${L("note","nota")}</span>`:""}</div>`:""})()}
     </div>
@@ -713,6 +745,7 @@ function vHoje(){
   o+=`<div class="hero"><div class="lead">${tot?parts.join(", ").replace(/, ([^,]*)$/,L(" and $1"," e $1"))+".":L("You're all caught up.","Está tudo em dia.")}</div>
     <div class="sub">${searching?L("Searching for new papers… (1–2 min)","A procurar artigos novos… (1–2 min)"):feed.updated?L(`Last checked ${ago(Date.parse(feed.updated))}`,`Última procura ${ago(Date.parse(feed.updated))}`):L("Waiting for the first check","À espera da primeira procura")}</div>
     <div class="tiles"><button data-go="artigos"><b>${n.artigos}</b><span>${L("papers","artigos")}</span></button><button data-go="citacoes"><b>${n.citacoes}</b><span>${L("citations","citações")}</span></button><button data-go="eventos"><b>${n.eventos}</b><span>${L("events","eventos")}</span></button></div></div>`;
+  o+=retractions(false);
   if(A) o+=metrics(A);
   const dl=events().filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,8);
   if(dl.length) o+=`<h2 class="sec"><span>${secIcon("eventos")}${L("Deadlines coming up","Prazos a fechar")}<span class="sec-n">${dl.length}</span></span><button data-go="eventos">${L("See all","Ver todos")}</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||L("Venue TBA","Local por anunciar"))}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
@@ -726,7 +759,7 @@ function vHoje(){
   if(pub.length) o+=`<h2 class="sec"><span>${secIcon("check")}${L("Preprints now published","Preprints já publicados")}</span></h2><div class="list">${pub.map(w=>`<a class="row pubbox" ${w.doi?`href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener"`:""}><span class="ic">${I.check}</span><div class="body"><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${L("Published in","Publicado em")} ${esc(w.venue||"")}${w.mine?"":` · ${L("watched","seguido")}`}</div></div></a>`).join("")}</div>`;
   const sv=LIB.filter(x=>!x.done).slice(0,5);
   if(sv.length) o+=`<h2 class="sec"><span>${secIcon("lib")}${L("Reading list","Para ler depois")}</span><button data-go="lista">${L("See all","Ver todos")}</button></h2>`+list(sv);
-  return o+statusLine();
+  return o+monthLinks()+statusLine();
 }
 function seg(key,opts){ return `<div class="seg" data-f="${key}">${opts.map(([k,l])=>`<button data-k="${k}" class="${F[key]===k?"on":""}">${l}</button>`).join("")}</div>` }
 /* only what is in Settings now: your topics, the profile areas (if on), people you follow, related papers */
@@ -756,11 +789,12 @@ function vCitacoes(){
   o+=metrics(A);
   const yrs=(A.byYear||[]).slice(-10), max=Math.max(1,...yrs.map(y=>y.cites)), cy=new Date().getFullYear();
   if(yrs.length) o+=`<div class="chartcard"><div class="k">${L("Citations per year","Citações por ano")}</div><div class="bars">${yrs.map(y=>`<div class="${y.year===cy?"cur":""}" style="height:${Math.max(3,y.cites/max*100)}%"><b>${y.cites||""}</b><span>${String(y.year).slice(2)}</span></div>`).join("")}</div></div>`;
-  o+=`<div style="height:18px"></div>`+seg("citacoes",[["quem",L("Who cited you","Quem te citou")],["meus",L("Your papers","Os teus artigos")]]);
+  o+=`<div style="height:18px"></div>`+seg("citacoes",[["quem",L("Who cited you","Quem te citou")],["meus",L("Your papers","Os teus artigos")],["mais",L("Most often","Mais vezes")]]);
+  if(F.citacoes==="mais") return o+vMaisCitam();
   if(F.citacoes==="meus"){
     const W=feed.myWorks||[];
     if(!W.length) return o+empty(I.artigos,L("No works","Sem trabalhos"),L("No works of yours were found in OpenAlex.","Não encontrei trabalhos teus no OpenAlex."));
-    return o+`<p class="hint" style="margin:0 4px 10px">${L("Tap a paper to see who cited it.","Toca num artigo para veres quem o citou.")}</p><div class="list">${W.filter(w=>!fbList("notMine").includes(w.id)).slice(0,150).map(w=>{const d=w.prev==null?0:w.cites-w.prev;return `<div class="row mine ${selected===w.id?"sel":""}" data-id="${esc(w.id)}"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.year].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div>${w.authors?`<div class="a">${esc(w.authors)}</div>`:""}</div><div class="trail"><span class="pill accent">${fmtN(w.cites)}</span>${d>0?`<span class="pill green">+${d}</span>`:""}</div></div>`}).join("")}</div>`;
+    return o+retractions(true)+`<p class="hint" style="margin:0 4px 10px">${L("Tap a paper to see who cited it.","Toca num artigo para veres quem o citou.")}</p><div class="list">${W.filter(w=>!fbList("notMine").includes(w.id)).slice(0,150).map(w=>{const d=w.prev==null?0:w.cites-w.prev;return `<div class="row mine ${selected===w.id?"sel":""}" data-id="${esc(w.id)}"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.year].filter(Boolean).join(" · "))}</span>${retPill(w.id)}</div><div class="t" style="font-size:15px">${esc(w.title)}</div>${w.authors?`<div class="a">${esc(w.authors)}</div>`:""}</div><div class="trail"><span class="pill accent">${fmtN(w.cites)}</span>${d>0?`<span class="pill green">+${d}</span>`:""}</div></div>`}).join("")}</div>`;
   }
   const C=cites();
   return o+(C.length?list(C.slice(0,200)):empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+statusLine();
@@ -771,6 +805,7 @@ function vEventos(){
   if(F.eventos==="guardados") E=E.filter(e=>S.saved[e.id]);
   let o=titleBlock(L("Conferences and workshops","Conferências e workshops"),L("Events","Eventos"))+seg("eventos",[["proximos",L("Upcoming","Próximos")],["prazos",L("Open calls","Com prazo")],["guardados",L("Saved","Guardados")]]);
   if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,L("No keywords","Sem palavras-chave"),L("Choose keywords to search for conferences.","Escolhe palavras-chave para procurar conferências."),`<button class="btn primary" data-a="settings">${L("Choose","Escolher")}</button>`);
+  if(E.length&&F.eventos==="proximos") o+=`<div class="calbox"><span>${L("Have these in your calendar, always up to date.","Tem-nos no teu calendário, sempre atualizados.")}</span><button class="addbtn" data-a="calsub">${L("Subscribe","Subscrever")}</button></div>`;
   if(!E.length) return o+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
   const srcs=[...new Set(E.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
   if(F.eventos!=="proximos") return o+list(E)+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
@@ -880,6 +915,72 @@ function vProcurar(){
 function openSearch(){ if(view!=="procurar") go("procurar"); const f=$("#q"); if(f){ f.focus(); f.select() } }
 document.addEventListener("input",e=>{ if(e.target.id!=="q") return; query=e.target.value; kcur=null; $("#qres").innerHTML=searchResults() });
 
+/* ---------- extra data, read only when it is needed ---------- */
+const X={};
+function extra(name){
+  if(X[name]) return X[name].data||null;
+  X[name]={data:LS.get("x."+name,null)};
+  fetch(`data/${name}.json?t=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{ X[name].data=d; LS.set("x."+name,d) }).catch(()=>{ X[name].failed=true }).finally(()=>{ render(); const id=$("#sheet").dataset.id; if(id) refreshDetail(id) });
+  return X[name].data;
+}
+/* ---------- who cites you most ---------- */
+let whoOpen="", whoCo=false;
+function vMaisCitam(){
+  const D=extra("citers");
+  if(!D) return X.citers.failed?empty(I.user,L("Not counted yet","Ainda por contar"),L("This appears after the next daily search.","Aparece depois da próxima procura diária.")):`<div class="cl-load">${L("Loading…","A carregar…")}</div>`;
+  const all=D[F.quem]||[], P=all.filter(p=>whoCo||!p.co), hid=all.filter(p=>p.co).length;
+  const co=F.quem==="people"?L("co-author","coautor"):L("your institution","a tua instituição");
+  let o=`<div class="chips"><button class="chip ${F.quem==="people"?"on":""}" data-a="who" data-w="people">${L("People","Pessoas")}</button><button class="chip ${F.quem==="groups"?"on":""}" data-a="who" data-w="groups">${L("Institutions","Instituições")}</button>${hid?`<button class="chip ${whoCo?"on":""}" data-a="whoco">${F.quem==="people"?L("With co-authors","Com coautores"):L("With yours","Com as tuas")}</button>`:""}</div>`;
+  if(!P.length) return o+empty(I.user,L("No one yet","Ainda ninguém"),L("People and places that cite you in two or more papers appear here.","Quem te cita em dois ou mais artigos aparece aqui."));
+  o+=`<div class="list">${P.map(p=>{
+    const on=following(p.id), open=whoOpen===p.id;
+    return `<div class="who-row" data-a="whoopen" data-w="${esc(p.id)}" role="button" aria-expanded="${open}"><span class="n">${p.n}</span><div class="b"><b>${esc(p.name)}</b><small>${esc([p.co?co:"",p.inst||p.country,L("last in ","última em ")+shortDate(p.last)].filter(Boolean).join(" · "))}</small></div><button class="addbtn ${on?"on":""}" data-a="whofollow" data-aid="${esc(p.id)}" data-name="${esc(p.name)}">${on?L("Following","A seguir"):L("Follow","Seguir")}</button></div>
+      ${open?`<div class="who-works">${p.works.map(id=>{ const w=(D.works||{})[id]; return w?`<a href="${esc(w.doi?"https://doi.org/"+w.doi:"https://openalex.org/"+id)}" target="_blank" rel="noopener">${esc(w.title)}<small>${esc([w.venue,fmtDate(w.date)].filter(Boolean).join(" · "))}</small></a>`:"" }).join("")}${p.n>p.works.length?`<small style="color:var(--ink3)">${L(`The ${p.works.length} most recent of ${p.n}.`,`Os ${p.works.length} mais recentes de ${p.n}.`)}</small>`:""}</div>`:""}`}).join("")}</div>`;
+  return o+`<p class="hint">${L(`The number is how many papers cite your work, counted over ${fmtN(D.total)} papers of all years. Your own papers are left out.`,`O número é a quantidade de artigos que te citam, contada em ${fmtN(D.total)} artigos de todos os anos. Os teus próprios artigos não contam.`)}</p>`;
+}
+/* ---------- retractions ---------- */
+const RET=id=>(feed.retractions||[]).find(r=>r.id===id);
+const retPill=id=>RET(id)?`<span class="pill red">${L("Retracted","Retratado")}</span>`:"";
+function retractions(all){
+  const drop=fbList("notMine"), title=id=>((feed.myWorks||[]).find(w=>w.id===id)||{}).title;
+  const R=(feed.retractions||[]).map(r=>({...r,by:(r.by||[]).filter(id=>!drop.includes(id))})).filter(r=>!drop.includes(r.id)&&(r.kinds.includes("mine")||r.by.length||inLib(r.id))&&(all||!(S.retOk||{})[r.id]));
+  if(!R.length) return "";
+  return `<h2 class="sec"><span>${secIcon("alert")}${L("Retracted papers","Artigos retratados")}<span class="sec-n">${R.length}</span></span></h2><div class="list">${R.map(r=>`<div class="retr"><div class="meta"><span class="pill red">${r.kinds.includes("mine")?L("Your paper","Artigo teu"):r.by.length?L("You cite it","Citas este artigo"):L("In your reading list","Na tua lista de leitura")}</span></div>
+    <div class="t">${esc(r.title)}</div><div class="a">${esc([r.venue,(r.date||"").slice(0,4),r.notice&&r.notice.date?L("retracted on ","retratado a ")+fmtDate(r.notice.date.length===10?r.notice.date:""):""].filter(Boolean).join(" · ").replace(/ · retra(cted on|tado a) $/,""))}</div>
+    ${r.by.length?`<div class="a" style="margin-top:4px">${L("Cited in","Citado em")}: <i>${[...new Set(r.by.map(title).filter(Boolean))].slice(0,3).map(esc).join("; ")}</i>${r.by.length>3?L(` and ${r.by.length-3} more`,` e mais ${r.by.length-3}`):""}</div>`:""}
+    <div class="do">${r.notice&&r.notice.doi?`<a class="link" href="https://doi.org/${esc(r.notice.doi)}" target="_blank" rel="noopener">${L("Read the notice","Ler o aviso")}</a>`:""}<a class="link" href="${esc(linkOf(r))}" target="_blank" rel="noopener">${L("Open paper","Abrir artigo")}</a>${all?"":`<button class="link" data-a="retok" data-w="${esc(r.id)}">${L("Dismiss","Dispensar")}</button>`}</div></div>`).join("")}</div>`;
+}
+/* ---------- why they cite you ---------- */
+const nTitle=s=>String(s||"").toLowerCase().replace(/<[^>]+>/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function sentences(mineId,w){
+  const D=extra("contexts"), list=((D&&D.by)||{})[mineId]||[], doi=String(w.doi||"").toLowerCase(), t=nTitle(w.title);
+  const hit=(doi&&list.find(c=>c.doi===doi))||(t.length>20&&list.find(c=>nTitle(c.title)===t));
+  return hit?hit.s:[];
+}
+const quotes=S=>S.map(s=>`<blockquote class="quote">${esc(s)}</blockquote>`).join("");
+function citedBox(x){
+  const C=x.cited||[]; if(!C.length) return "";
+  const any=C.map(c=>[c,sentences(c.id,x)]);
+  if(!any.some(([,q])=>q.length)) return `<div class="d-box"><small>${C.length>1?L("Cites your papers","Cita os teus artigos"):L("Cites your paper","Cita o teu artigo")}</small>${C.map(c=>esc(c.title)).join("<br>")}</div>`;
+  return `<div class="d-box quotes"><small style="font-weight:600;margin:0 0 6px">${L("How it cites you","Como te cita")}</small>${any.map(([c,q])=>`<div class="for">${esc(c.title)}</div>${quotes(q)}`).join("")}<small>${L("Sentences from Semantic Scholar and Europe PMC","Frases do Semantic Scholar e do Europe PMC")}</small></div>`;
+}
+/* ---------- month in review ---------- */
+function monthLinks(){
+  const M=[...(feed.months||[])].reverse(); if(!M.length) return "";
+  const now=today().slice(0,7);
+  return `<h2 class="sec"><span>${secIcon("eventos")}${L("Month in review","Resumo do mês")}</span></h2><div class="months">${M.slice(0,12).map(m=>`<a class="chip" href="month.html?m=${m}&lang=${LANG}">${MONL[+m.slice(5)-1]}${m.slice(0,4)===now.slice(0,4)?"":" "+m.slice(0,4)} ${m===now?`<small>${L("so far","até hoje")}</small>`:""}</a>`).join("")}</div>`;
+}
+/* ---------- calendar to subscribe to ---------- */
+const calUrl=()=>new URL("data/lume.ics",location.href.split("#")[0]).href;
+function showCalendar(){
+  const sh=$("#sheet"); sh.className="sheet"; sh.dataset.mode="calendar"; delete sh.dataset.id;
+  sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Events in your calendar","Eventos no teu calendário")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
+    <p style="margin:0 0 14px;color:var(--ink2)">${L("Subscribe once: conferences and submission deadlines appear in your calendar and update by themselves.","Subscreve uma vez: as conferências e os prazos de submissão aparecem no teu calendário e atualizam-se sozinhos.")}</p>
+    <div style="display:grid;gap:8px"><a class="btn primary full" style="text-align:center" href="${esc(calUrl().replace(/^https?:/,"webcal:"))}">${L("Subscribe in Calendar","Subscrever no Calendário")}</a><button class="btn full" data-a="calcopy">${L("Copy the link (Google Calendar, Outlook)","Copiar a ligação (Google Calendar, Outlook)")}</button></div>
+    <p class="help">${L("It has every event in the Events tab, also the ones you archived. To stop, remove the calendar in your calendar app.","Inclui todos os eventos do separador Eventos, também os que arquivaste. Para parar, remove o calendário na app de calendário.")}</p>`;
+  openSheet();
+}
+
 /* ---------- keyboard (Mac) ---------- */
 let kcur=null, kidx=0;
 const rowIds=()=>[...new Set([...document.querySelectorAll("#view .list .row[data-id]")].map(r=>r.dataset.id))];
@@ -961,7 +1062,7 @@ function detailHTML(x){
   if(!x.abs&&/^W\d+$/.test(x.id)&&!ABS[x.id]) loadAbs(x.id);
   const abs=x.abs||(ABS[x.id]||{}).abs||"";
   const tab=DTAB[x.id]||"abs", canCite=/^W\d+$/.test(x.id);
-  const tags=[...(x.topics||[]).map(t=>`<span class="pill" style="color:${colorOf(t)};background:color-mix(in srgb,${colorOf(t)} 13%,transparent)">${esc(topicName(t))}</span>`),
+  const tags=[retPill(x.id),...(x.topics||[]).map(t=>`<span class="pill" style="color:${colorOf(t)};background:color-mix(in srgb,${colorOf(t)} 13%,transparent)">${esc(topicName(t))}</span>`),
     x.type==="preprint"?'<span class="pill">Preprint</span>':"",x.type==="review"?`<span class="pill">${L("Review","Revisão")}</span>`:"",x.oa?`<span class="pill green">${L("Open access","Acesso aberto")}</span>`:"",x.self?`<span class="pill">${L("Self-citation","Autocitação")}</span>`:""].join("");
   const liked=fbList("like").includes(x.id), disliked=fbList("dislike").includes(x.id);
   return `${x.img?`<figure class="d-img"><img src="${esc(x.img)}" alt="${L("Graphical abstract","Graphical abstract")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>`:""}<div class="d-kicker">${tags}</div>
@@ -972,7 +1073,7 @@ function detailHTML(x){
     ${SCORER&&(k==="paper"||k==="saved")&&SCORER.why?(()=>{const w=SCORER.why({...x,abs:abs}); return w.length?`<div class="why">${L("Close to your work because of","Próximo do teu trabalho por")}: <b>${esc(w.join(" · "))}</b></div>`:""})():""}
     ${k==="paper"||k==="saved"?`<div class="fb"><button class="${liked?"on":""}" data-a="like">${I.up}${L("More like this","Mais assim")}</button><button class="neg ${disliked?"on":""}" data-a="dislike">${I.down}${L("Less like this","Menos assim")}</button></div>`:""}
     ${(x.follow||[]).length?`<div class="d-box"><small>${L("From someone you follow","De quem segues")}</small>${esc(x.follow.join(", "))}</div>`:""}
-    ${k==="cite"&&(x.cited||[]).length?`<div class="d-box"><small>${x.cited.length>1?L("Cites your papers","Cita os teus artigos"):L("Cites your paper","Cita o teu artigo")}</small>${x.cited.map(c=>esc(c.title)).join("<br>")}</div>`:""}
+    ${citedBox((feed.citations||[]).find(c=>c.id===x.id)||{})}
     <div class="d-actions">${link?`<a class="btn primary ${pdfOf(x)?"":"wide"}" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}${pdfOf(x)?`<a class="btn ${link?"":"wide"}" href="${esc(pdfOf(x))}" target="_blank" rel="noopener" data-a="read">${I.pdf}PDF</a>`:""}
       <button class="btn" data-a="save">${inLib(x.id)?I.libOn+L("In reading list","Na lista"):I.lib+L("Read later","Ler depois")}</button>
       ${inLib(x.id)&&!byFeed(x.id)?`<button class="btn" data-a="libdone">${I.check}${x.done?L("Mark unread","Marcar por ler"):L("Mark as read","Marcar como lido")}</button>`:`<button class="btn" data-a="hide">${I.archive}${S.hidden[x.id]?L("Restore","Repor"):L("Archive","Arquivar")}</button>`}
@@ -1113,6 +1214,13 @@ document.addEventListener("click",e=>{
   const a=t.dataset.a;
   if(a==="settings") return openSettings();
   if(a==="keys") return showKeys();
+  if(a==="who"){ F.quem=t.dataset.w; whoOpen=""; return render() }
+  if(a==="whoco"){ whoCo=!whoCo; return render() }
+  if(a==="whoopen"){ whoOpen=whoOpen===t.dataset.w?"":t.dataset.w; return render() }
+  if(a==="whofollow"){ followAuthor(t.dataset.aid,t.dataset.name).finally(render); return render() }
+  if(a==="retok"){ (S.retOk||={})[t.dataset.w]=1; saveS(); return render() }
+  if(a==="calsub") return showCalendar();
+  if(a==="calcopy"){ navigator.clipboard&&navigator.clipboard.writeText(calUrl()).then(()=>toast(L("Link copied","Ligação copiada"))); return }
   if(a==="searchall"){ const q=query; go("lista"); $("#libq").value=q; return libSearch() }
   if(a==="libsearch") return libSearch();
   if(a==="libclear"){ FOUND=[]; libQuery=""; return render() }
@@ -1262,10 +1370,11 @@ async function loadCiting(id){
   refreshDetail(id);
 }
 function citedByHTML(x){
+  const k=kindOf(x);
   const c=CITING[x.id]; if(!c) loadCiting(x.id);
   const items=c&&c.list||[];
   const listH=!c||c.busy?`<div class="cl-load">${L("Looking up who cited it…","A procurar quem o citou…")}</div>`:c.error?`<div class="cl-load">${L("Couldn't load: ","Não foi possível carregar: ")}${esc(c.error)}</div>`:!items.length?`<div class="cl-load">${L("No citations found yet.","Ainda sem citações encontradas.")}</div>`:
-    `<div class="list">${items.map(w=>`<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}"`:`href="https://openalex.org/${esc(w.id)}"`} target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([w.venue,shortDate(w.date)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div></div><div class="trail">${w.self?'<span class="pill">auto</span>':""}</div></a>`).join("")}</div>${c.total>items.length?`<p class="hint">${L(`Showing the ${items.length} most recent of ${c.total}.`,`Mostrando as ${items.length} mais recentes de ${c.total}.`)}</p>`:""}`;
+    `<div class="list">${items.map(w=>`<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}"`:`href="https://openalex.org/${esc(w.id)}"`} target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([w.venue,shortDate(w.date)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div>${k==="mine"?quotes(sentences(x.id,w)):""}</div><div class="trail">${w.self?'<span class="pill">auto</span>':""}</div></a>`).join("")}</div>${c.total>items.length?`<p class="hint">${L(`Showing the ${items.length} most recent of ${c.total}.`,`Mostrando as ${items.length} mais recentes de ${c.total}.`)}</p>`:""}`;
   return `<div style="margin-top:14px">${listH}</div>`;
 }
 /* ---------- "more like this" / "less like this", and papers wrongly in your profile ---------- */
@@ -1405,7 +1514,7 @@ function renderSettings(){
     <div class="item"><div class="lbl">${L("API key","Chave da API")}</div><input class="field" id="zkey" type="password" value="${esc((LS.get("zotero",{})||{}).key||"")}" autocomplete="off"></div>
     <div class="item"><div class="lbl">${L("Collection key (optional)","Chave da coleção (opcional)")}</div><input class="field" id="zcoll" value="${esc((LS.get("zotero",{})||{}).collection||"")}" placeholder="ABCD2345" autocomplete="off"></div></div>
   <p class="help">${L("Create a key with write access at zotero.org/settings/keys; the user ID is shown on the same page. Stored on this device only.","Cria uma chave com escrita em zotero.org/settings/keys; o ID de utilizador aparece na mesma página. Fica guardado apenas neste dispositivo.")}</p>
-  <p class="status">${L("Data: OpenAlex, ORCID, WikiCFP and ConfIDent","Dados: OpenAlex, ORCID, WikiCFP e ConfIDent")}</p>`;
+  <p class="status">${L("Data: OpenAlex, ORCID, Crossref, Semantic Scholar, Europe PMC, WikiCFP and ConfIDent","Dados: OpenAlex, ORCID, Crossref, Semantic Scholar, Europe PMC, WikiCFP e ConfIDent")}</p>`;
   $("#sheet").scrollTop=st;
 }
 function readForm(){
