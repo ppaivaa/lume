@@ -1172,10 +1172,20 @@ function notesHTML(id){
     <textarea id="note" data-id="${esc(id)}" placeholder="${L("Write what matters about this paper…","Escreve o que importa neste artigo…")}" style="margin-top:10px">${esc(it.note||"")}</textarea>
     <p class="hint" style="margin:4px 2px 0">${noteLocked(it)?L("This paper has a note from another device. Enter your notes password in Settings to read it.","Este artigo tem uma nota de outro aparelho. Põe a palavra-passe das notas nas Definições para a leres."):notePass()?L("Encrypted before it leaves this device.","Cifrada antes de sair deste aparelho."):L("Only on this device. Set a notes password in Settings to have it on the others.","Só neste aparelho. Define uma palavra-passe das notas nas Definições para a teres nos outros.")}</p>
     <div class="tags">${(it.tags||[]).map(t=>`<button class="tag mine" data-a="untag" data-tag="${esc(t)}">${esc(t)} <span class="x">×</span></button>`).join("")}</div>
-    <div class="addrow" style="margin-top:8px"><input id="newtag" placeholder="${L("Add a tag (e.g. thesis, methods)","Adicionar etiqueta (ex.: tese, métodos)")}" enterkeyhint="done" autocomplete="off"><button data-a="addtag">${L("Add","Adicionar")}</button></div></div>`;
+    <div class="addrow" style="margin-top:8px"><input id="newtag" placeholder="${L("Add a tag (e.g. thesis, methods)","Adicionar etiqueta (ex.: tese, métodos)")}" enterkeyhint="done" autocomplete="off"><button data-a="addtag">${L("Add","Adicionar")}</button></div><div id="tagsugg">${tagSuggestions(id,"")}</div></div>`;
 }
 function libItem(id){ return LIB.find(y=>y.id===id) }
-function addTag(id){ const it=libItem(id), v=(($("#newtag")||{}).value||"").trim(); if(!it||!v) return; it.tags=[...new Set([...(it.tags||[]),v])]; saveLib("Tag a paper"); refreshDetail(id); render() }
+/* tags already in use, most used first; typing narrows them down */
+function tagUse(){ const m=new Map(); for(const x of LIB) for(const t of x.tags||[]) m.set(t,(m.get(t)||0)+1); return m }
+function tagSuggestions(id,q){
+  const has=new Set((libItem(id)||{}).tags||[]), w=plain(q).trim();
+  const T=[...tagUse()].filter(([t])=>!has.has(t)&&(!w||plain(t).includes(w))).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,24);
+  return T.length?`<div class="sugg-src">${L("Tags you already use","Etiquetas que já usas")}</div><div class="tags">${T.map(([t])=>`<button class="tag" data-a="picktag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:"";
+}
+document.addEventListener("input",e=>{ if(e.target.id==="newtag") $("#tagsugg").innerHTML=tagSuggestions(selected||$("#sheet").dataset.id,e.target.value) });
+function addTag(id,pick){ const it=libItem(id); let v=(pick||($("#newtag")||{}).value||"").trim(); if(!it||!v) return;
+  v=[...tagUse().keys()].find(t=>plain(t)===plain(v))||v; // "Thesis" and "thesis" are the same tag
+  it.tags=[...new Set([...(it.tags||[]),v])]; saveLib("Tag a paper"); refreshDetail(id); render() }
 let noteTimer=null;
 function askSection(old){ const v=(prompt(old?L("Rename the section","Mudar o nome da secção"):L("Name of the new section","Nome da nova secção"),old||"")||"").trim(); return v }
 document.addEventListener("change",e=>{
@@ -1311,6 +1321,7 @@ document.addEventListener("click",e=>{
   if(a==="secrename"){ const old=t.dataset.sec, v=askSection(old); if(v&&v!==old){ LIBSEC=LIBSEC.map(x=>x===old?v:x); LIB.forEach(x=>{ if(x.section===old) x.section=v }); saveLib("Rename section"); render() } return }
   if(a==="secdel"){ const old=t.dataset.sec; if(!confirm(L(`Delete the section "${old}"? Its papers stay in your list.`,`Apagar a secção "${old}"? Os artigos ficam na lista.`))) return; LIBSEC=LIBSEC.filter(x=>x!==old); LIB.forEach(x=>{ if(x.section===old) delete x.section }); saveLib("Delete section"); return render() }
   if(a==="addtag") return addTag(selected||$("#sheet").dataset.id);
+  if(a==="picktag") return addTag(selected||$("#sheet").dataset.id,t.dataset.tag);
   if(a==="untag"){ const id=selected||$("#sheet").dataset.id, it=libItem(id); if(it){ it.tags=(it.tags||[]).filter(x=>x!==t.dataset.tag); saveLib("Untag a paper"); refreshDetail(id); render() } return }
   if(a==="libtag"){ F.libtag=t.dataset.tag&&F.libtag!==t.dataset.tag?t.dataset.tag:""; return render() }
   if(a==="bibtex") return exportBib();
