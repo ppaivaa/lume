@@ -83,7 +83,7 @@ export async function extras(ctx) {
   // ---- why they cite you ----
   // slow sources: a search asked for in the app should still take a minute or two, so this
   // runs only in the daily search (and the first time)
-  const manual = process.env.GITHUB_ACTIONS && process.env.GITHUB_EVENT_NAME !== "schedule" && fs.existsSync(path.join(DATA, "contexts.json"));
+  const manual = process.env.GITHUB_ACTIONS && process.env.GITHUB_EVENT_NAME !== "schedule" && process.env.FULL !== "true" && fs.existsSync(path.join(DATA, "contexts.json"));
   if (own.length && !manual) await step("contexts", () => contexts());
   async function contexts() {
     const C = read(path.join(DATA, "contexts.json"), {});
@@ -151,7 +151,7 @@ export async function extras(ctx) {
     for (const k of Object.keys(C.tried)) if (C.tried[k] < isoDay(now - 400 * DAY)) delete C.tried[k];
     for (const k of Object.keys(C.by)) if (notMine.has(k)) delete C.by[k];
     write("contexts.json", JSON.stringify(C) + "\n");
-    log(`Sentences: Semantic Scholar ${got} from ${asked} of your papers (${due.length} due); Europe PMC ${sent} from ${open} open papers (${seen} of ${todo.length} looked up); ${Object.values(C.by).flat().length} kept`);
+    log(`Sentences: Semantic Scholar ${process.env.SEMANTIC_SCHOLAR_KEY ? "(with key) " : ""}${got} from ${asked} of your papers (${due.length} due); Europe PMC ${sent} from ${open} open papers (${seen} of ${todo.length} looked up); ${Object.values(C.by).flat().length} kept`);
   }
 
   return msgs;

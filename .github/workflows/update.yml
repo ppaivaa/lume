@@ -7,6 +7,11 @@ on:
     # outras terminam logo (ver o passo "Decidir").
     - cron: "17 0-14 * * *"
   workflow_dispatch:
+    inputs:
+      full:
+        description: Procurar também as frases das citações (mais lento)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: [config.json, data/devices/**]
@@ -64,6 +69,7 @@ jobs:
         run: node scripts/update.mjs
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          FULL: ${{ inputs.full }}
           SEMANTIC_SCHOLAR_KEY: ${{ secrets.SEMANTIC_SCHOLAR_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SUBSCRIPTIONS_PRIVATE_KEY: ${{ secrets.SUBSCRIPTIONS_PRIVATE_KEY }}
