@@ -1,10 +1,12 @@
 // How close a paper is to what you work on, from words alone.
 //
-// Your own papers (title and abstract), the papers you marked "more like this" and the
-// ones you saved make a word profile; the papers you marked "less like this" pull it
-// away. Each paper is compared with that profile (TF-IDF cosine similarity), so a paper
-// about urethanase QM/MM scores high for someone who writes about urethanase QM/MM,
-// even when OpenAlex files it under a broad topic.
+// Your own papers (title and abstract) and the papers you marked "more like this" make a
+// word profile; the papers you marked "less like this" pull it away. Each paper gets two
+// TF-IDF cosine similarities: with the profile as a whole, and with the three of your
+// papers it resembles most, so work on one of your subjects is not diluted by the others.
+//
+// The scale is set by your own papers: each one is compared with the rest, and 50% means
+// "a bit over half as similar to your work as your papers usually are to each other".
 //
 // Pure functions with no Node APIs: the daily job and the app (index.html) both import
 // this file, so the score in a notification and the score on screen are the same.
@@ -49,14 +51,18 @@ function idfOf(docs) {
   const n = docs.length;
   return t => Math.log((n + 1) / ((df.get(t) || 0) + 1)) + 1;
 }
-function vec(tf, idf) {
-  const v = new Map(); let n = 0;
-  for (const [t, c] of tf) { const i = idf(t), x = (1 + Math.log(c)) * i * i; v.set(t, x); n += x * x }
-  n = Math.sqrt(n) || 1;
-  for (const [t, x] of v) v.set(t, x / n);
-  return v;
-}
+const dot = (a, b) => { if (a.size > b.size) [a, b] = [b, a]; let s = 0; for (const [t, x] of a) s += x * (b.get(t) || 0); return s };
+const norm = v => { let n = 0; for (const x of v.values()) n += x * x; return Math.sqrt(n) || 1 };
 function addInto(acc, v, w) { for (const [t, x] of v) acc.set(t, (acc.get(t) || 0) + w * x) }
+// mean similarity with the (up to) three most similar papers
+function nearest(v, list, skip = -1) {
+  const top = list.map((m, i) => i === skip ? -1 : dot(v, m)).filter(x => x >= 0).sort((a, b) => b - a).slice(0, 3);
+  return top.length ? top.reduce((a, b) => a + b, 0) / top.length : 0;
+}
+// neighbours score lower than the whole profile does, hence the 1.5
+const blend = (whole, near) => 0.5 * whole + 0.75 * near;
+const USUAL = 0.29;       // how similar one person's papers are, when there are too few to measure
+const HALF = 0.55;        // share of that similarity that is worth 50%
 
 // mine: your papers; like / dislike: feedback papers; all with {title, abs}.
 // Returns a function paper -> 0..100.
@@ -72,23 +78,49 @@ export function makeScorer({ mine = [], like = [], dislike = [], pool = [] }) {
   const tf = new Map();
   const tfOf = w => { const k = w.id || textOf(w); if (!tf.has(k)) tf.set(k, counts(terms(textOf(w)))); return tf.get(k) };
   const idf = idfOf([...own, ...like, ...dislike, ...pool].map(tfOf));
+  // words that several of your papers use say more about your subject than one-off words
+  const inOwn = new Map();
+  for (const w of own) for (const t of tfOf(w).keys()) inOwn.set(t, (inOwn.get(t) || 0) + 1);
+  const vecs = new Map();
+  const vec = w => {
+    const m = tfOf(w); if (vecs.has(m)) return vecs.get(m);
+    const v = new Map();
+    for (const [t, c] of m) v.set(t, (1 + Math.log(c)) * idf(t) * (1 + 0.5 * Math.log(inOwn.get(t) || 1)) * (t.includes(" ") ? 0.6 : 1));
+    const n = norm(v);
+    for (const [t, x] of v) v.set(t, x / n);
+    vecs.set(m, v); return v;
+  };
+  const ownV = own.map(vec), likeV = like.map(vec), notV = dislike.map(vec);
   const prof = new Map();
   // each of your papers counts once; feedback counts more, it is a deliberate choice
-  for (const w of own) addInto(prof, vec(tfOf(w), idf), 1 / own.length);
-  for (const w of like) addInto(prof, vec(tfOf(w), idf), 1.5 / Math.max(3, like.length));
-  for (const w of dislike) addInto(prof, vec(tfOf(w), idf), -1.2 / Math.max(3, dislike.length));
+  for (const v of ownV) addInto(prof, v, 1 / ownV.length);
+  // how similar your papers are to each other, which sets the scale
+  let usual = USUAL;
+  if (ownV.length >= 8) {
+    const every = Math.ceil(ownV.length / 60), sims = [];
+    for (let i = 0; i < ownV.length; i += every) {
+      if (!own[i].abs) continue;
+      const rest = new Map(prof); addInto(rest, ownV[i], -1 / ownV.length);
+      sims.push(blend(dot(ownV[i], rest) / norm(rest), nearest(ownV[i], ownV, i)));
+    }
+    sims.sort((a, b) => a - b);
+    // kept within bounds, so an unusual list of papers cannot make everything (or nothing) match
+    if (sims.length >= 5) usual = Math.min(1.4 * USUAL, Math.max(0.7 * USUAL, sims[sims.length >> 1]));
+  }
+  for (const v of likeV) addInto(prof, v, 1.5 / Math.max(3, like.length));
+  for (const v of notV) addInto(prof, v, -1.2 / Math.max(3, dislike.length));
   for (const [t, x] of prof) if (x <= 0) prof.delete(t);
-  let n = 0; for (const x of prof.values()) n += x * x; n = Math.sqrt(n) || 1;
+  const n = norm(prof), near = [...ownV, ...likeV], half = HALF * usual;
   const score = w => {
-    let s = 0;
-    for (const [t, x] of vec(tfOf(w), idf)) { const p = prof.get(t); if (p) s += p * x }
-    // cosine ~0.25 already means "same subject"; spread it over 0..100
-    return Math.round(100 * (1 - Math.exp(-(s / n) / 0.06)));
+    const v = vec(w);
+    const away = notV.length ? Math.max(...notV.map(m => dot(v, m))) : 0;
+    const s = Math.max(0, blend(dot(v, prof) / n, nearest(v, near)) - 0.5 * away);
+    return Math.round(100 * s * s / (s * s + half * half));
   };
   // the shared words that weigh most in the score, for "why this paper"
   score.why = (w, k = 5) => {
     const parts = [];
-    for (const [t, x] of vec(tfOf(w), idf)) { const p = prof.get(t); if (p) parts.push([t, p * x]) }
+    for (const [t, x] of vec(w)) { const p = prof.get(t); if (p) parts.push([t, p * x]) }
     parts.sort((a, b) => b[1] - a[1]);
     const out = [];
     for (const [t] of parts) {

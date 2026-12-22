@@ -90,3 +90,19 @@ test("weekly digest", () => {
   assert.equal(digest({}, "en"), null);
   assert.equal(digest({ papers: [{ title: "A" }, { title: "B" }], citations: [{ title: "C" }] }, "en").title, "Your week: 2 papers, 1 citation");
 });
+test("50% means close to your work, also when you write about several subjects", () => {
+  const subj = {
+    pu: ["urethanase polyurethane hydrolysis", "The urethanase cleaves the urethane bond of polyurethane; the hydrolysis barrier was computed with QM/MM for the serine active site."],
+    fas: ["fatty acid synthase transferase", "The acyl transferase domain of fatty acid synthase moves the malonyl moiety to the carrier protein; the catalytic serine was simulated."],
+  };
+  const extra = ["barrier", "loop", "mutant", "dynamics", "kinetics"];
+  const mine = Object.entries(subj).flatMap(([k, [t, a]]) => extra.map((e, i) => ({ id: k + i, title: `${e} of ${t}`, abs: `${a} ${e} ${extra[(i + 1) % 5]} were examined.` })));
+  const close = { id: "c", title: "A urethanase for polyurethane foam", abs: "Hydrolysis of the urethane bond by a serine urethanase was measured, and the loop near the active site was changed." };
+  const far = [
+    { id: "x", title: "Polyurethane boots for railway sleepers", abs: "Castable boots were tested for stiffness and fatigue under train loads." },
+    { id: "y", title: "Bird migration over the Atlantic", abs: "Tracking of migrating birds." },
+  ];
+  const s = makeScorer({ mine, pool: [close, ...far] });
+  assert.ok(s(close) >= 50, `close ${s(close)}`);
+  for (const w of far) assert.ok(s(w) < 50, `${w.title} ${s(w)}`);
+});
