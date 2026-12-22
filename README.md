@@ -55,6 +55,7 @@ The first check only records what already exists, so you are not flooded with al
 - **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
 - **Zotero:** with your Zotero user ID and an API key (zotero.org/settings/keys, write access), any paper can be sent to your library, optionally into one collection.
+- **Search and keyboard:** the magnifier (or `/` on a Mac) searches everything already in Lume, including your notes, on the device and offline. On a Mac, `j`/`k` move through a list, `s` saves, `e` archives, `o` opens the paper, `1`–`5` switch tabs and `?` shows them all.
 - The job runs every day at 07:15 Lisbon time (08:15 in summer), whenever you change the settings, and when you tap **Check for news now**.
 
 ## Privacy

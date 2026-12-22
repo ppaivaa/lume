@@ -133,6 +133,17 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .secman .del{color:var(--accent)}
 .hint{font-size:13px;color:var(--ink3);margin:4px 4px 0;line-height:1.45}
 
+.topbtns{display:flex;gap:8px}
+.sec-n{margin-left:8px;font-size:13px;font-weight:600;color:var(--ink3)}
+.row{scroll-margin:76px 0 96px}
+.row.cur{background:var(--fill)}
+.searchbox.big{margin-bottom:6px;padding:10px 14px}
+.searchbox.big svg{width:18px;height:18px;color:var(--ink3);flex:none}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;font-size:14.5px;margin:6px 2px 14px}
+.keys kbd{font:600 12.5px var(--sans);border:1px solid var(--hair);border-bottom-width:2px;border-radius:5px;padding:2px 7px;background:var(--card);display:inline-block;min-width:24px;text-align:center}
+.side .foot .link{padding:0 0 6px;font-size:12px;color:var(--ink3);display:block}
+.side .foot .link:hover{color:var(--ink)}
+
 /* ---------- main column and detail pane ---------- */
 main{flex:1;min-width:0;padding:0 16px calc(100px + var(--safe-b))}
 .col{max-width:720px;margin:0 auto}
@@ -448,7 +459,7 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 <div class="app">
   <aside class="side" id="side"></aside>
   <main><div class="col">
-    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><button class="round" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></div>
+    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><span class="topbtns"><button class="round" data-v="procurar" id="searchbtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="round" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></span></div>
     <div id="view"></div>
     <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
   </div></main>
@@ -829,22 +840,97 @@ async function libSearch(){
   }catch(e){ toast(e.message) }
   libBusy=false; render();
 }
+/* ---------- search in everything Lume already has: no network, works offline ---------- */
+let query="";
+const plain=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/* every word typed has to appear somewhere; words in the title count most */
+function localSearch(q){
+  const words=plain(q).split(/\s+/).filter(Boolean); if(!words.length) return [];
+  const pick=(items,text)=>items.map(x=>{ const t=plain(x.title||x.acronym), all=t+" "+plain(text(x)); return words.every(w=>all.includes(w))?[x,words.filter(w=>t.includes(w)).length]:null })
+    .filter(Boolean).sort((a,b)=>b[1]-a[1]||(b[0].score||0)-(a[0].score||0)||(b[0].date||"").localeCompare(a[0].date||"")).map(r=>r[0]);
+  const paper=x=>[x.authors,x.venue,x.doi,x.abs,...(x.topics||[]).map(topicName),...(x.follow||[])].join(" ");
+  const lib=pick(LIB,x=>[paper(x),x.note,x.section,...(x.tags||[])].join(" ")), inL=new Set(lib.map(x=>x.id));
+  const abs=new Map(((feed.profileDocs||{}).mine||[]).map(d=>[d.id,d.abs]));
+  return [
+    ["lib",L("Reading list","Lista de leitura"),lib],
+    ["artigos",L("Papers","Artigos"),pick((feed.papers||[]).filter(x=>!inL.has(x.id)),paper)],
+    ["citacoes",L("Cited you","Citaram-te"),pick((feed.citations||[]).filter(x=>!inL.has(x.id)),x=>paper(x)+" "+(x.cited||[]).map(c=>c.title).join(" "))],
+    ["user",L("Your papers","Os teus artigos"),pick((feed.myWorks||[]).filter(w=>!fbList("notMine").includes(w.id)),x=>paper(x)+" "+x.year+" "+(abs.get(x.id)||""))],
+    ["eventos",L("Events","Eventos"),pick(events(),x=>[x.name,x.where,...(x.keywords||[])].join(" "))],
+  ].filter(g=>g[2].length);
+}
+function searchResults(){
+  if(!query.trim()) return `<p class="hint">${L("Searches titles, authors, abstracts, journals, events and your own notes.","Procura em títulos, autores, resumos, revistas, eventos e nas tuas notas.")}</p>`;
+  const G=localSearch(query);
+  const more=`<p class="hint" style="margin-top:18px">${L("Looking for a paper that is not in Lume?","Procuras um artigo que não está na Lume?")} <button class="link" data-a="searchall">${L("Search OpenAlex","Procurar no OpenAlex")}</button></p>`;
+  if(!G.length) return empty(I.search,L("Nothing found","Nada encontrado"),L("No paper, citation or event has all these words.","Nenhum artigo, citação ou evento tem todas estas palavras."))+more;
+  return G.map(([ic,name,items])=>`<h2 class="sec"><span>${secIcon(ic)}${name}<span class="sec-n">${items.length}</span></span></h2>${list(items.slice(0,30))}${items.length>30?`<p class="hint">${L(`Showing 30 of ${items.length}. Add a word to narrow it down.`,`A mostrar 30 de ${items.length}. Acrescenta uma palavra para afinar.`)}</p>`:""}`).join("")+more;
+}
+function vProcurar(){
+  return titleBlock(L("Everything in Lume","Tudo o que está na Lume"),L("Search","Procurar"))+
+    `<div class="searchbox big">${I.search}<input id="q" type="search" value="${esc(query)}" placeholder="${L("Word, author, journal…","Palavra, autor, revista…")}" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"></div><div id="qres">${searchResults()}</div>`;
+}
+function openSearch(){ if(view!=="procurar") go("procurar"); const f=$("#q"); if(f){ f.focus(); f.select() } }
+document.addEventListener("input",e=>{ if(e.target.id!=="q") return; query=e.target.value; kcur=null; $("#qres").innerHTML=searchResults() });
+
+/* ---------- keyboard (Mac) ---------- */
+let kcur=null, kidx=0;
+const rowIds=()=>[...new Set([...document.querySelectorAll("#view .list .row[data-id]")].map(r=>r.dataset.id))];
+function markCursor(){ document.querySelectorAll("#view .row.cur").forEach(r=>r.classList.remove("cur")); if(!kcur) return; const r=document.querySelector(`#view .row[data-id="${CSS.escape(kcur)}"]`); if(r){ r.classList.add("cur"); r.scrollIntoView({block:"nearest"}) } }
+function moveCursor(step){
+  const ids=rowIds(); if(!ids.length) return;
+  const at=ids.indexOf(kcur);
+  // a paper that left the list after being read: carry on from where it was
+  const i=at>=0?at+step:kcur==null?0:step>0?kidx:kidx-1;
+  kidx=Math.max(0,Math.min(ids.length-1,i)); kcur=ids[kidx];
+  if(wide()||($("#sheet").classList.contains("on")&&$("#sheet").dataset.mode==="detail")) openDetail(kcur);
+  markCursor();
+}
+function showKeys(){
+  const K=[["j",L("Next","Seguinte")],["k",L("Previous","Anterior")],["↵",L("Read it here","Ler aqui")],["o",L("Open the paper or event page","Abrir a página do artigo ou evento")],["s",L("Save, or remove from saved","Guardar, ou tirar dos guardados")],["e",L("Archive, or restore","Arquivar, ou repor")],["/",L("Search","Procurar")],["1 – 5",L("Today, Papers, Citations, Events, Reading","Hoje, Artigos, Citações, Eventos, Leitura")],["esc",L("Close","Fechar")]];
+  const sh=$("#sheet"); sh.className="sheet"; sh.dataset.mode="keys"; delete sh.dataset.id;
+  sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Keyboard shortcuts","Atalhos de teclado")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div><div class="keys">${K.map(([k,t])=>`<span><kbd>${k}</kbd></span><span>${t}</span>`).join("")}</div>`;
+  openSheet();
+}
+addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.defaultPrevented) return;
+  const el=e.target;
+  if(el.id==="q"&&(e.key==="Enter"||e.key==="Escape")){ e.preventDefault(); el.blur(); if(e.key==="Enter"){ kcur=null; moveCursor(1) } return }
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)||el.isContentEditable) return;
+  const sh=$("#sheet"), open=sh.classList.contains("on"), mode=sh.dataset.mode;
+  if(open&&mode!=="detail") return;
+  // Enter on a focused button keeps doing what the button does
+  if(e.key==="Enter"&&el.closest("button,a")) return;
+  const id=(open?sh.dataset.id:null)||kcur||selected, x=id&&byId(id);
+  const tab=/^[1-5]$/.test(e.key)&&TABS[+e.key-1];
+  if(e.key==="j"||e.key==="k") moveCursor(e.key==="j"?1:-1);
+  else if(e.key==="/") { if(open) closeSheet(); openSearch() }
+  else if(e.key==="?") showKeys();
+  else if(tab){ if(open) closeSheet(); go(tab[0]) }
+  else if(e.key==="Enter"&&x) { openDetail(id); markCursor() }
+  else if(e.key==="o"&&x){ const u=kindOf(x)==="event"?x.url:linkOf(x); if(/^https?:/.test(u||"")){ act("read",id); window.open(u,"_blank","noopener") } }
+  else if(e.key==="s"&&x&&kindOf(x)!=="mine"){ act("save",id); markCursor() }
+  else if(e.key==="e"&&x&&kindOf(x)!=="mine"){ act("hide",id); markCursor() }
+  else return;
+  e.preventDefault();
+});
 function sidebar(){
   const n=counts(), tc=topicCounts();
   return `<div class="brand" data-v="hoje" role="button" title="${L("Today","Hoje")}" style="cursor:pointer"><img src="icons/icon-192.png" alt="">Lume</div>
     ${TABS.map(([k,l])=>`<button class="nav ${view===k?"on":""}" data-v="${k}">${I[k]}<span>${l}</span>${n[k]?`<span class="badge">${n[k]}</span>`:""}</button>`).join("")}
     ${tc.size?`<h6 class="fold ${topicsOpen?"":"shut"}" data-a="foldtopics" role="button" aria-expanded="${topicsOpen}">${I.chev}${L("Topics","Temas")}${topicsOpen?"":`<em>${tc.size}</em>`}</h6>${topicsOpen?[...tc].map(([t,c])=>`<button class="topic ${view==="artigos"&&F.topic===t?"on":""}" data-side-topic="${esc(t)}">${tIcon(t,isFollow(t))}<span>${esc(topicName(t))}</span>${c?`<em>${c}</em>`:""}</button>`).join(""):""}`:""}
-    <div class="foot">${feed.updated?`${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}`:""}</div>`;
+    <div class="foot"><button class="link" data-a="keys">${L("Keyboard shortcuts","Atalhos de teclado")} (?)</button>${feed.updated?`${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}`:""}</div>`;
 }
 function render(){
-  const V={hoje:vHoje,artigos:vArtigos,citacoes:vCitacoes,eventos:vEventos,lista:vLista}[view]||vHoje;
+  const typing=document.activeElement&&document.activeElement.id==="q", V={hoje:vHoje,artigos:vArtigos,citacoes:vCitacoes,eventos:vEventos,lista:vLista,procurar:vProcurar}[view]||vHoje;
   $("#view").innerHTML=V();
+  if(typing&&$("#q")){ const f=$("#q"); f.focus(); f.setSelectionRange(f.value.length,f.value.length) }
   $("#side").innerHTML=sidebar();
   const n=counts();
   $("#tabbar").innerHTML=TABS.map(([k,l])=>`<button class="${view===k?"on":""}" data-v="${k}">${I[k]}${l}${n[k]?`<span class="badge">${n[k]>99?"99+":n[k]}</span>`:""}</button>`).join("");
   if(wide()) renderPane();
 }
-function go(v){ view=v; history.replaceState(null,"","#"+v); render(); window.scrollTo({top:0}) }
+function go(v){ if(v!==view) kcur=null; view=v; history.replaceState(null,"","#"+v); render(); window.scrollTo({top:0}) }
 const wide=()=>matchMedia("(min-width:1280px)").matches;
 
 /* ---------- detail ---------- */
@@ -1009,6 +1095,7 @@ document.addEventListener("click",e=>{
   if(swipe.moved){ swipe.moved=false; return }
   const t=e.target.closest("[data-v],[data-go],[data-a],[data-k],[data-topic],[data-side-topic],.row[data-id],.evcard"); if(!t) return;
   if(t.closest("#sheet")&&$("#sheet").dataset.mode==="settings") return;
+  if(t.dataset.v==="procurar") return openSearch();
   if(t.dataset.v) return go(t.dataset.v);
   if(t.dataset.go) return go(t.dataset.go);
   if(t.dataset.k){ F[t.closest(".seg").dataset.f]=t.dataset.k; return render() }
@@ -1016,6 +1103,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.sideTopic!==undefined){ F.topic=F.topic===t.dataset.sideTopic&&view==="artigos"?"":t.dataset.sideTopic; F.artigos="todos"; return go("artigos") }
   const a=t.dataset.a;
   if(a==="settings") return openSettings();
+  if(a==="keys") return showKeys();
+  if(a==="searchall"){ const q=query; go("lista"); $("#libq").value=q; return libSearch() }
   if(a==="libsearch") return libSearch();
   if(a==="libclear"){ FOUND=[]; libQuery=""; return render() }
   if(a==="libadd"){ e.stopPropagation(); const w=FOUND.find(y=>y.id===t.dataset.lid); if(w){ toggleLib(w); render() } return }
@@ -1040,7 +1129,7 @@ document.addEventListener("click",e=>{
   if(a==="sort"){ F.sort=F.sort==="relevance"?"date":"relevance"; LS.set("sort",F.sort); return render() }
   if(a==="readall"){ papers().forEach(p=>S.read[p.id]=1); saveS(); render(); return toast(L("All marked as read","Tudo marcado como lido")) }
   if(a) return act(a,selected||$("#sheet").dataset.id);
-  if(t.dataset.id) return openDetail(t.dataset.id);
+  if(t.dataset.id){ kcur=t.dataset.id; return openDetail(t.dataset.id) }
 });
 
 /* swipe a row on touch screens: right saves, left archives */
@@ -1413,6 +1502,7 @@ async function enablePush(btn){
 }
 
 /* ---------- start ---------- */
+$("#searchbtn").setAttribute("aria-label",L("Search","Procurar"));
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; render() } });
 addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet() });
