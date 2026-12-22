@@ -96,7 +96,11 @@ function show(r){
     ${r.papers.length?`<h2>${L("Closest new papers","Os artigos novos mais próximos")}</h2><ul>${r.papers.map(p=>paper(p,`<div class="c">${L(`${p.score}% match with this work`,`${p.score}% de proximidade a este trabalho`)}</div>`)).join("")}</ul>`:""}
     <footer>${L("Self-citations are left out. Data from OpenAlex, collected by Lume.","As autocitações não contam. Dados do OpenAlex, recolhidos pela Lume.")}</footer>`;
 }
-fetch(`data/months/${ym}.json`,{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(show).catch(()=>{ $("#main").innerHTML=`<div class="rule"><b>Lume</b></div><h1>${esc(title)}</h1><p class="lead">${L("There is no review for this month.","Não há resumo deste mês.")}</p>` });
+// data in a private repository: read with the token of this device, and there is no link to share
+const ls=k=>{ try{ return JSON.parse(localStorage.getItem("lume."+k))||"" }catch(_){ return "" } };
+const host=location.hostname.match(/^([^.]+)\.github\.io$/i), app=host?`${host[1]}/${location.pathname.split("/").filter(Boolean)[0]||""}`:"", data=ls("repo"), priv=data&&data.toLowerCase()!==app.toLowerCase();
+if(priv) $("#share").remove();
+(priv?fetch(`https://api.github.com/repos/${data}/contents/data/months/${ym}.json`,{cache:"no-store",headers:{Accept:"application/vnd.github.raw+json",Authorization:"Bearer "+ls("token")}}):fetch(`data/months/${ym}.json`,{cache:"no-cache"})).then(r=>r.ok?r.json():Promise.reject()).then(show).catch(()=>{ $("#main").innerHTML=`<div class="rule"><b>Lume</b></div><h1>${esc(title)}</h1><p class="lead">${L("There is no review for this month.","Não há resumo deste mês.")}</p>` });
 </script>
 </body>
 </html>

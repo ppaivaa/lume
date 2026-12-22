@@ -1,0 +1,91 @@
+name: Procurar novidades
+
+# For the private data repository. The code comes from the public app repository each time,
+# so improvements there arrive by themselves.
+on:
+  schedule:
+    # GitHub often starts these hours late: there is an attempt every hour, and the first one
+    # after 07:00 in Lisbon does the search of the day (see "decide")
+    - cron: "17 5-14 * * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Procurar também as frases das citações (mais lento)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [config.json, data/devices/**]
+
+permissions:
+  contents: write
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - name: Decidir
+        id: d
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          go=true
+          if [ "$EVENT" = schedule ]; then
+            today=$(TZ=Europe/Lisbon date +%F); hour=$(TZ=Europe/Lisbon date +%-H)
+            last=$(gh api "repos/$GITHUB_REPOSITORY/contents/data/daily.txt" -H "Accept: application/vnd.github.raw+json" 2>/dev/null || true)
+            if [ "$hour" -lt 7 ] || [ "$last" = "$today" ]; then go=false; fi
+          fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
+  update:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    concurrency:
+      group: update
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Dados (privados)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: data-repo
+      - name: Código da app (público)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.LUME_APP || format('{0}/lume', github.repository_owner) }}
+          ref: main
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --omit=dev
+        working-directory: app/scripts
+      - name: Procurar artigos, citações e eventos
+        run: node app/scripts/update.mjs
+        env:
+          LUME_DATA: ${{ github.workspace }}/data-repo
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          SEMANTIC_SCHOLAR_KEY: ${{ secrets.SEMANTIC_SCHOLAR_KEY }}
+          FULL: ${{ inputs.full }}
+      - name: Guardar resultados
+        working-directory: data-repo
+        run: |
+          if [ "${{ github.event_name }}" = schedule ]; then TZ=Europe/Lisbon date +%F > data/daily.txt; fi
+          git config user.name "lume-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "Sem alterações"; exit 0; fi
+          git commit -m "Novidades de $(date -u +%Y-%m-%d)"
+          # if the app saved something meanwhile, keep both; this run's results win in data/
+          for i in 1 2 3; do
+            git pull --rebase -X theirs --autostash && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          exit 1

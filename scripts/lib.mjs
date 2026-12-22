@@ -172,6 +172,12 @@ export async function encryptSubscription(sub, publicJwk) {
   return { v: 1, key: enc(wrapped), iv: enc(iv), data: enc(data) };
 }
 
+export async function makePushKeys() {
+  const k = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["wrapKey", "unwrapKey"]);
+  const [publicKey, privateKey] = await Promise.all([k.publicKey, k.privateKey].map(x => crypto.subtle.exportKey("jwk", x)));
+  return { publicKey, privateKey };
+}
+
 // ---- pictures -------------------------------------------------------------------
 // The picture a publisher puts in a paper's page for link previews (og:image). For many
 // journals it is the graphical abstract (TOC graphic) or the first figure; for others it is

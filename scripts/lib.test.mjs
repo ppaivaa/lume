@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto as crypto } from "node:crypto";
-import { parseWikiCfp, parseCfpDate, mergeItems, notifications, encryptSubscription, decryptSubscription, normOrcid, invAbs, hIndex } from "./lib.mjs";
+import { parseWikiCfp, parseCfpDate, mergeItems, notifications, encryptSubscription, decryptSubscription, normOrcid, invAbs, hIndex, makePushKeys } from "./lib.mjs";
 
 const CFP = `<table><tr bgcolor="#f6f6f6">
 <td rowspan="2" align="left"><a href="/cfp/servlet/event.showcfp?eventid=187654&amp;copyownerid=12345">WATOC 2027</a></td>
@@ -199,4 +199,10 @@ test("general calendars: only the core of the field", () => {
   const s = "2027-03-29";
   assert.ok(sameEvent({ name: "Keystone Symposia: Computational Design and Modeling of Biomolecules", start: s }, { name: "Computational Design and Modeling of Biomolecules", start: s }));
   assert.ok(!sameEvent({ name: "Gordon Research Conference: Protein Engineering", start: "2027-07-25" }, { name: "Protein Engineering — Gordon Research Seminar", start: "2027-07-24" }));
+});
+
+test("push keys made by the job open what the app encrypts", async () => {
+  const k = await makePushKeys(), sub = { endpoint: "https://push.example/1", keys: { p256dh: "a", auth: "b" } };
+  assert.ok(k.privateKey.d && !k.publicKey.d);
+  assert.deepEqual(await decryptSubscription(await encryptSubscription(sub, k.publicKey), k.privateKey), sub);
 });

@@ -66,9 +66,22 @@ The first check only records what already exists, so you are not flooded with al
 
 ## Privacy
 
-Your ORCID and topics are in `config.json`, in a public repository (public so that GitHub Pages is free). Notification subscriptions are encrypted with a key only the GitHub job has. The token stays on the device where you paste it. What you archive and read stays on that device.
+The code is public, because free GitHub Pages needs that. Your data does not have to be. There are two ways to run Lume:
 
-The reading list (papers, sections and tags) is in `library.json`, also public. Your notes are not: they stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
+- **Private data (recommended).** A second, private repository keeps your settings, reading list, results and daily job. The public address shows an empty app; your data opens only on devices that have your token.
+- **Everything in one repository.** The simplest, but anyone can read your ORCID, topics, reading list and results.
+
+The token stays on the device where you paste it, and so does what you archive and read. Your notes stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
+
+### Keep the data private
+
+1. Create a **private** repository named after the app's plus `-data` (`lume-data`) in the same account.
+2. Put in it `config.json`, `library.json`, `conferences.json` and, to keep the history of results, `data/` (without `data/devices/`), plus the workflow in `template/.github/workflows/update.yml`, at the same path without `template/`.
+3. Add the secret `OPENALEX_API_KEY` there. The notification keys are made by the first search and kept in `data/keys.json`, so never make that repository public.
+4. Make a fine-grained token for **only** `lume-data`, with **Contents** and **Actions** (read and write), and paste it in Settings on each device. Lume finds the private repository by itself.
+5. Tap **Turn on notifications** on each device.
+
+In this mode the calendar is added as a file instead of a subscription, and the month in review can be printed or saved as PDF but has no link to share, since both would need a public address.
 
 ## Tests
 

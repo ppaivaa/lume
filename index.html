@@ -538,7 +538,7 @@ const S=Object.assign({saved:{},hidden:{},read:{}},LS.get("state",{}));
 const saveS=()=>LS.set("state",S);
 /* reading list: a copy of each paper, so it stays after the paper leaves the daily feed.
    Kept in library.json in your repository (shared by your devices) and on this device.
-   That repository is public: notes stay on the device, or go encrypted (scripts/notes.mjs). */
+   Notes stay on the device, or go encrypted (scripts/notes.mjs). */
 let LIB=LS.get("library",[]), LIBSEC=LS.get("libSections",[]); // sections: your own groups for the reading list
 const inLib=id=>LIB.some(x=>x.id===id);
 const libKeep=x=>({id:x.id,title:x.title,authors:x.authors||"",venue:x.venue||"",date:x.date||"",doi:x.doi||"",url:x.url||"",type:x.type||"",oa:!!x.oa,abs:(x.abs||"").slice(0,1500),img:x.img||"",cites:x.cites||0,added:Date.now()});
@@ -569,12 +569,31 @@ const unread=x=>!S.read[x.id];
 
 /* ---------- GitHub ---------- */
 function repoGuess(){ const h=location.hostname.match(/^([^.]+)\.github\.io$/i), seg=location.pathname.split("/").filter(Boolean)[0]; return h?`${h[1]}/${seg||h[1]+".github.io"}`:"" }
-const repo=()=>LS.get("repo","")||repoGuess();
+/* Your data can live in a private repository of its own (by default the app's name plus
+   "-data"); then everything is read and written through the GitHub API with your token,
+   and the public address shows an empty app. Without one, data comes from the app's repository. */
+const APP_REPO=repoGuess();
+const repo=()=>LS.get("repo","")||APP_REPO;
+const isPrivate=()=>!!repo()&&repo().toLowerCase()!==APP_REPO.toLowerCase();
+const conn=()=>repo()+" "+token();
+let connLoaded="", configFrom="", locked=false; // locked: the token no longer opens the data
+async function findDataRepo(){
+  if(!token()||!APP_REPO||isPrivate()) return;
+  try{ await gh(`/repos/${APP_REPO}-data/contents/config.json`) }catch(_){ return }
+  LS.set("repo",APP_REPO+"-data"); LS.set("libSynced",true); LS.set("pushOn",false);
+}
+async function readData(path){
+  if(isPrivate()) return JSON.parse(await gh(`/repos/${repo()}/contents/${path}`,{raw:true}));
+  const r=await fetch(path+"?t="+Date.now(),{cache:"no-store"});
+  if(!r.ok) throw Object.assign(new Error("HTTP "+r.status),{status:r.status});
+  return r.json();
+}
 const token=()=>LS.get("token","");
 async function gh(path,opt={}){
-  const r=await fetch("https://api.github.com"+path,{...opt,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token(),"X-GitHub-Api-Version":"2022-11-28",...(opt.headers||{})}});
-  if(!r.ok){ const t=await r.text(); throw new Error(r.status===401?L("the token is invalid or has expired","o token não é válido ou expirou"):r.status===403||r.status===404?L("the token has no access to this repository","o token não tem acesso a este repositório"):L(`GitHub answered ${r.status}`,`GitHub respondeu ${r.status}`)+`: ${t.slice(0,120)}`) }
-  return r.status===204?null:r.json();
+  const {raw,...o}=opt;
+  const r=await fetch("https://api.github.com"+path,{cache:"no-store",...o,headers:{Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json",Authorization:"Bearer "+token(),"X-GitHub-Api-Version":"2022-11-28",...(o.headers||{})}});
+  if(!r.ok){ const t=await r.text(); throw Object.assign(new Error(r.status===401?L("the token is invalid or has expired","o token não é válido ou expirou"):r.status===403||r.status===404?L("the token has no access to this repository","o token não tem acesso a este repositório"):L(`GitHub answered ${r.status}`,`GitHub respondeu ${r.status}`)+`: ${t.slice(0,120)}`),{status:r.status}) }
+  return raw?r.text():r.status===204?null:r.json();
 }
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 async function putFile(path,text,message){
@@ -584,11 +603,18 @@ async function putFile(path,text,message){
 
 /* ---------- data ---------- */
 async function load(){
-  try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ feed=await r.json(); LS.set("feed",feed) } }catch(_){}
-  try{ const r=await fetch("config.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ config=await r.json(); LS.set("config",config) } }catch(_){}
+  await findDataRepo();
+  const from=repo(), key=conn(), got=Promise.all(["data/feed.json","config.json"].map(f=>readData(f).then(d=>({d}),e=>({e}))));
+  const [f,c]=await got;
+  if(conn()!==key) return load(); // the token or repository changed meanwhile
+  connLoaded=key;
+  if(f.d){ feed=f.d; LS.set("feed",feed) }
+  if(c.d){ config=c.d; configFrom=from; LS.set("config",config) }
+  // 401 and 403: bad token; 404: no access, or the data has moved to a private repository
+  locked=!!(c.e&&(isPrivate()?!token()||[401,403,404].includes(c.e.status):c.e.status===404&&(token()||feed.updated)));
   try{
     // through the API when there is a token: Pages can serve a copy a minute old
-    const j=token()&&repo()?JSON.parse(decodeURIComponent(escape(atob((await gh(`/repos/${repo()}/contents/library.json`)).content.replace(/\n/g,""))))):await (await fetch("library.json?t="+Date.now(),{cache:"no-store"})).json();
+    const j=token()&&repo()?JSON.parse(await gh(`/repos/${repo()}/contents/library.json`,{raw:true})):await readData("library.json");
     if(j&&Array.isArray(j.sections)){ LIBSEC=j.sections; LS.set("libSections",LIBSEC) }
     if(j&&Array.isArray(j.items)){ const redo=await (await NOTES).openNotes(j.items,LIB,notePass()); const local=LIB.filter(x=>!j.items.some(y=>y.id===x.id)&&!LS.get("libSynced",false)); LIB=[...local,...j.items]; LS.set("library",LIB); LS.set("libSynced",true); if(local.length) saveLib("Reading list from this device"); else if(redo&&token()) saveLib("Update reading list") }
   }catch(_){}
@@ -733,7 +759,9 @@ function vHoje(){
   const A=feed.author, first=A&&A.name?A.name.split(" ")[0]:"";
   const h=new Date().getHours(), hi=h<5?L("Good evening","Boa noite"):h<12?L("Good morning","Bom dia"):h<18?L("Good afternoon","Boa tarde"):L("Good evening","Boa noite");
   let o=titleBlock(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi).replace('class="title"','class="title t-classic"');
-  if(needsSetup()) return o+`<div class="hero"><div class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</div><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">${L("Get started →","Começar →")}</b></button></div></div>`;
+  if(locked) o+=`<div class="calbox"><span>${token()?L("Your GitHub token no longer opens your data. This is the last copy on this device.","O teu token do GitHub já não abre os teus dados. Esta é a última cópia neste aparelho."):L("Paste your GitHub token in Settings to open your data.","Cola o teu token do GitHub nas Definições para abrires os teus dados.")}</span><button class="addbtn" data-a="settings">${L("Settings","Definições")}</button></div>`;
+  // the editorial theme hides the hero card, so it has its own welcome
+  if(needsSetup()) return o+`<div class="mast"><div class="rule"><b>Lume</b></div><p class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</p><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><button class="btn primary" style="margin:18px 0" data-a="settings">${L("Get started","Começar")}</button></div><div class="hero"><div class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</div><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">${L("Get started →","Começar →")}</b></button></div></div><p class="hint">${L("Already using Lume? Paste your GitHub token in Settings and your data appears here.","Já usas a Lume? Cola o teu token do GitHub nas Definições e os teus dados aparecem aqui.")}</p>`;
   const n=counts(), tot=n.artigos+n.citacoes+n.eventos;
   const parts=[n.artigos&&L(pl(n.artigos,"new paper","new papers"),pl(n.artigos,"artigo novo","artigos novos")),n.citacoes&&L(pl(n.citacoes,"new citation","new citations"),pl(n.citacoes,"citação nova","citações novas")),n.eventos&&L(pl(n.eventos,"new event","new events"),pl(n.eventos,"evento novo","eventos novos"))].filter(Boolean);
   // editorial theme: the day's edition (the classic theme shows the hero card below instead)
@@ -811,7 +839,7 @@ function vEventos(){
   if(F.eventos==="guardados") E=E.filter(e=>S.saved[e.id]);
   let o=titleBlock(L("Conferences and workshops","Conferências e workshops"),L("Events","Eventos"))+seg("eventos",[["proximos",L("Upcoming","Próximos")],["prazos",L("Open calls","Com prazo")],["guardados",L("Saved","Guardados")]]);
   if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,L("No keywords","Sem palavras-chave"),L("Choose keywords to search for conferences.","Escolhe palavras-chave para procurar conferências."),`<button class="btn primary" data-a="settings">${L("Choose","Escolher")}</button>`);
-  if(E.length&&F.eventos==="proximos") o+=`<div class="calbox"><span>${L("Have these in your calendar, always up to date.","Tem-nos no teu calendário, sempre atualizados.")}</span><button class="addbtn" data-a="calsub">${L("Subscribe","Subscrever")}</button></div>`;
+  if(E.length&&F.eventos==="proximos") o+=`<div class="calbox"><span>${isPrivate()?L("Add all of these to your calendar.","Junta-os todos ao teu calendário."):L("Have these in your calendar, always up to date.","Tem-nos no teu calendário, sempre atualizados.")}</span><button class="addbtn" data-a="calsub">${isPrivate()?L("Add all","Adicionar todos"):L("Subscribe","Subscrever")}</button></div>`;
   if(!E.length) return o+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
   const add=`<div style="text-align:center;margin:18px 0 0"><button class="btn" data-a="confadd">${L("Add a conference","Adicionar conferência")}</button></div>`;
   const srcs=[...new Set(E.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
@@ -841,7 +869,7 @@ async function saveConf(btn){
   if(end<start||(v("cend")&&!start)) return toast(L("Check the dates: it ends before it starts","Confirma as datas: acaba antes de começar"),3500);
   btn.disabled=true;
   try{
-    const list=JSON.parse(decodeURIComponent(escape(atob((await gh(`/repos/${repo()}/contents/conferences.json`)).content.replace(/\n/g,"")))));
+    const list=JSON.parse(await gh(`/repos/${repo()}/contents/conferences.json`,{raw:true}));
     const slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"conf";
     let id=slug; for(let i=2;list.some(e=>e.id===id);i++) id=slug+"-"+i;
     list.push({id,acronym:name.slice(0,80),name,start,end,where:v("cwhere"),deadline:v("cdead"),url});
@@ -955,7 +983,7 @@ const X={};
 function extra(name){
   if(X[name]) return X[name].data||null;
   X[name]={data:LS.get("x."+name,null)};
-  fetch(`data/${name}.json?t=${Date.now()}`,{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{ X[name].data=d; LS.set("x."+name,d) }).catch(()=>{ X[name].failed=true }).finally(()=>{ render(); const id=$("#sheet").dataset.id; if(id) refreshDetail(id) });
+  readData(`data/${name}.json`).then(d=>{ X[name].data=d; LS.set("x."+name,d) }).catch(()=>{ X[name].failed=true }).finally(()=>{ render(); const id=$("#sheet").dataset.id; if(id) refreshDetail(id) });
   return X[name].data;
 }
 /* ---------- who cites you most ---------- */
@@ -1007,6 +1035,15 @@ function monthLinks(){
 }
 /* ---------- calendar to subscribe to ---------- */
 const calUrl=()=>new URL("data/lume.ics",location.href.split("#")[0]).href;
+// a calendar can only subscribe to a public address, so private data is added as a file
+async function allToCalendar(){
+  try{ saveFile(await gh(`/repos/${repo()}/contents/data/lume.ics`,{raw:true}),"lume.ics","text/calendar") }
+  catch(e){ toast(L("Couldn't open the calendar: ","Não foi possível abrir o calendário: ")+e.message,5000) }
+}
+function saveFile(text,name,type){
+  const url=URL.createObjectURL(new Blob([text],{type})), l=document.createElement("a");
+  l.href=url; l.download=name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
 function showCalendar(){
   const sh=$("#sheet"); sh.className="sheet"; sh.dataset.mode="calendar"; delete sh.dataset.id;
   sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Events in your calendar","Eventos no teu calendário")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>
@@ -1212,7 +1249,7 @@ function closeSheet(){
     if(JSON.stringify(draft)!==JSON.stringify(config||{})){
       if(token()&&repo()) saveConfig({disabled:false,textContent:""});
       else toast(L("Your changes were not saved: add the GitHub token in Settings first","As alterações não foram guardadas: põe primeiro o token do GitHub nas Definições"),5000);
-    }
+    } else if(conn()!==connLoaded) load();
   }
   closeSheet0();
 }
@@ -1254,7 +1291,7 @@ document.addEventListener("click",e=>{
   if(a==="whoopen"){ whoOpen=whoOpen===t.dataset.w?"":t.dataset.w; return render() }
   if(a==="whofollow"){ followAuthor(t.dataset.aid,t.dataset.name).finally(render); return render() }
   if(a==="retok"){ (S.retOk||={})[t.dataset.w]=1; saveS(); return render() }
-  if(a==="calsub") return showCalendar();
+  if(a==="calsub") return isPrivate()?allToCalendar():showCalendar();
   if(a==="confadd") return openConfAdd();
   if(a==="confsave") return saveConf(t);
   if(a==="calcopy"){ navigator.clipboard&&navigator.clipboard.writeText(calUrl()).then(()=>toast(L("Link copied","Ligação copiada"))); return }
@@ -1551,16 +1588,17 @@ function renderSettings(){
   <div class="grp"><div class="item"><label class="toggle"><span>${L("Papers published in the last","Artigos publicados nos últimos")}</span><span><input class="field" id="daysBack" type="number" min="1" max="60" value="${draft.daysBack||7}" style="width:40px;text-align:right"> ${L("days","dias")}</span></label></div></div>
 
   <div class="grp-label">GitHub</div>
-  <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="${L("user","utilizador")}/lume" autocomplete="off"></div>
+  <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="${L("user","utilizador")}/lume-data" autocomplete="off"></div>
     <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div></div>
   <div class="grp" style="margin-top:10px"><div class="item"><div class="addrow" style="justify-content:space-between"><button data-a2="exportsetup">${L("Copy this device's setup","Copiar a configuração deste aparelho")}</button><button data-a2="importsetup">${L("Paste setup","Colar configuração")}</button></div></div></div>
   <p class="help">${L("To move to a new app icon (for example after reinstalling): copy here, open the new app and paste in its Settings. It carries the token, Zotero, theme, language and what you read or archived.","Para passar para um novo ícone da app (por ex. depois de reinstalar): copia aqui, abre a app nova e cola nas Definições dela. Leva o token, o Zotero, o tema, o idioma e o que leste ou arquivaste.")}</p>
+  <p class="help">${isPrivate()?L("Your data is in this private repository. Only someone with this token, or with access to your GitHub account, can open it.","Os teus dados estão neste repositório privado. Só os abre quem tiver este token ou acesso à tua conta GitHub."):L("Your data is in a public repository. To make it private, see the README.","Os teus dados estão num repositório público. Para os tornar privados, vê o README.")}</p>
   <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
   <div class="grp-label">${L("Private notes","Notas privadas")}</div>
   <div class="grp"><div class="item"><div class="lbl">${L("Notes password","Palavra-passe das notas")}</div><div class="addrow"><input class="field" id="npass" type="password" value="${esc(notePass())}" placeholder="${L("At least 12 characters","Pelo menos 12 caracteres")}" autocomplete="off"><button data-a2="notepass">${L("Save","Guardar")}</button></div></div></div>
-  <p class="help">${L("Without a password, your notes stay on this device. With one, they are encrypted before going to the repository, which is public, and open on your other devices with the same password. If you forget it, nobody can recover it.","Sem palavra-passe, as tuas notas ficam só neste aparelho. Com ela, são cifradas antes de irem para o repositório, que é público, e abrem nos teus outros aparelhos com a mesma palavra-passe. Se a esqueceres, ninguém a consegue recuperar.")}</p>
+  <p class="help">${L("Without a password, your notes stay on this device. With one, they are encrypted before going to the repository, and open on your other devices with the same password. If you forget it, nobody can recover it.","Sem palavra-passe, as tuas notas ficam só neste aparelho. Com ela, são cifradas antes de irem para o repositório, e abrem nos teus outros aparelhos com a mesma palavra-passe. Se a esqueceres, ninguém a consegue recuperar.")}</p>
 
   <div class="grp-label">${L("Notifications","Notificações")}</div>
   <div class="grp"><div class="item"><div style="font-size:14px;color:var(--ink2)">${!pushOk?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone?L("On iPhone, first add Lume to the Home Screen (Share › Add to Home Screen) and open it from there.","No iPhone, adiciona primeiro a Lume ao ecrã principal (Partilhar › Adicionar ao ecrã principal) e abre-a a partir daí."):L("This browser does not support notifications.","Este navegador não suporta notificações.")):LS.get("pushOn",false)&&Notification.permission==="granted"?L("On for this device.","Ativas neste dispositivo."):L("Get an alert when there is something new.","Recebe um aviso quando houver novidades.")}</div>
@@ -1623,7 +1661,7 @@ async function setNotePass(btn={}){
   const v=$("#npass").value, old=notePass(), N=await NOTES;
   const again=()=>{ if($("#sheet").dataset.mode==="settings"&&$("#sheet").classList.contains("on")) renderSettings() };
   if(v===old) return;
-  if(v&&v.length<N.MIN_PASSWORD) return toast(L(`Use at least ${N.MIN_PASSWORD} characters: the encrypted notes are in a public place.`,`Usa pelo menos ${N.MIN_PASSWORD} caracteres: as notas cifradas ficam num sítio público.`),5000);
+  if(v&&v.length<N.MIN_PASSWORD) return toast(L(`Use at least ${N.MIN_PASSWORD} characters: a short password is easy to guess.`,`Usa pelo menos ${N.MIN_PASSWORD} caracteres: uma palavra-passe curta é fácil de adivinhar.`),5000);
   btn.disabled=true;
   try{
     if(!v){ LS.set("notePass",""); toast(L("New notes stay on this device","As notas novas ficam só neste aparelho")); return again() }
@@ -1654,8 +1692,14 @@ async function saveConfig(btn){
   if(draft.orcid&&!normOrcid(draft.orcid)) return toast(L("That ORCID doesn't look valid","O ORCID não parece válido"),3500);
   btn.disabled=true; btn.textContent=L("Saving…","A guardar…");
   try{
+    // a token just pasted may open settings that already exist: show those, never write over them
+    await findDataRepo();
+    if(isPrivate()&&configFrom!==repo()){
+      await load();
+      if(configFrom===repo()&&!needsSetup()){ toast(L("Your data is open on this device","Os teus dados estão abertos neste aparelho"),4000); draft=null; closeSheet(); btn.disabled=false; return }
+    }
     await putFile("config.json",JSON.stringify(draft,null,2)+"\n","Update settings");
-    config=draft; LS.set("config",config);
+    config=draft; configFrom=repo(); LS.set("config",config);
     toast(L("Saved. The check takes 1 to 2 minutes.","Guardado. A procura demora 1 a 2 minutos."),4000); closeSheet(); render(); pollForUpdate();
   }catch(err){ toast(L("Couldn't save: ","Não foi possível guardar: ")+err.message,5000) }
   btn.disabled=false; btn.textContent=L("Save and check now","Guardar e procurar agora");
@@ -1670,7 +1714,7 @@ async function runNow(btn){
 let searching=0;
 function pollForUpdate(){
   const before=feed.updated||""; let n=0;
-  const tick=async()=>{ n++; try{ const r=await fetch("data/feed.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){ const f=await r.json(); if((f.updated||"")!==before){ feed=f; searching=0; LS.set("feed",feed); render(); return toast(L("Updated","Novidades atualizadas")) } } }catch(_){}
+  const tick=async()=>{ n++; try{ const f=await readData("data/feed.json"); if((f.updated||"")!==before){ feed=f; searching=0; LS.set("feed",feed); render(); return toast(L("Updated","Novidades atualizadas")) } }catch(_){}
     if(n<16) setTimeout(tick,20000); else { searching=0; render() } };
   setTimeout(tick,45000);
 }
@@ -1687,14 +1731,17 @@ async function encryptSub(sub,jwk){
   return {v:1,key:toB64(wrapped),iv:toB64(iv),data:toB64(data)};
 }
 async function enablePush(btn){
-  const P=config&&config.push;
+  const P=feed.push||(config&&config.push); // a private repository makes its own keys in the first search
   if(!P||!P.vapidPublicKey||!P.subscriptionsPublicKey) return toast(L("The notification keys are not in the repository.","As chaves das notificações não estão no repositório."),4500);
   if(needToken()) return;
   btn.disabled=true;
   try{
     if(await Notification.requestPermission()!=="granted") throw new Error(L("permission was denied","a permissão foi recusada"));
     const reg=await navigator.serviceWorker.ready;
-    const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(P.vapidPublicKey)}));
+    let sub=await reg.pushManager.getSubscription();
+    // made with other keys (the data moved to another repository): it would never get an alert
+    if(sub&&sub.options&&sub.options.applicationServerKey&&toB64(sub.options.applicationServerKey)!==toB64(urlB64(P.vapidPublicKey))){ await sub.unsubscribe(); sub=null }
+    sub=sub||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(P.vapidPublicKey)}));
     let dev=LS.get("deviceId",""); if(!dev){ dev=(/iPhone/.test(navigator.userAgent)?"iphone":/iPad/.test(navigator.userAgent)?"ipad":/Mac/.test(navigator.userAgent)?"mac":"device")+"-"+Math.random().toString(36).slice(2,8); LS.set("deviceId",dev) }
     await putFile(`data/devices/${dev}.json`,JSON.stringify(await encryptSub(sub.toJSON(),P.subscriptionsPublicKey))+"\n",`Notifications: register ${dev}`);
     LS.set("pushOn",true); toast(L("Notifications are on for this device","Notificações ativas neste dispositivo"),3500); renderSettings();

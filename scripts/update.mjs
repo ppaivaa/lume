@@ -4,13 +4,15 @@
 //   OPENALEX_API_KEY            optional free key from openalex.org (more daily budget)
 //   VAPID_PRIVATE_KEY           private half of config.push.vapidPublicKey
 //   SUBSCRIPTIONS_PRIVATE_KEY   JWK that opens data/devices/*.json
+//   LUME_DATA                   folder of the private data repository, when the data is not kept
+//                               next to the code; it then makes and keeps its own push keys
 //   DRY_RUN=1                   do everything except write files and send pushes
 import fs from "node:fs";
 import path from "node:path";
 import webpush from "web-push";
 import {
   DAY, isoDay, cleanQ, authList, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
-  notifications, decryptSubscription, knownSet, saveKnown, invAbs,
+  notifications, decryptSubscription, makePushKeys, knownSet, saveKnown, invAbs,
   parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
 import { makeScorer } from "./score.mjs";
@@ -18,7 +20,8 @@ import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEve
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const PRIVATE = !!process.env.LUME_DATA;
+const ROOT = PRIVATE ? path.resolve(process.env.LUME_DATA) : path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONFIG = path.join(ROOT, "config.json");
 const FEED = path.join(ROOT, "data", "feed.json");
 const DEVICES = path.join(ROOT, "data", "devices");
@@ -451,14 +454,30 @@ async function preprints() {
   return out;
 }
 
+// The private repository makes its keys once, so there is nothing to set up by hand. The private
+// halves stay in data/keys.json: whoever can read them can already read everything else there.
+const KEYFILE = path.join(ROOT, "data", "keys.json");
+let KEYS = null;
+if (PRIVATE) {
+  KEYS = readJSON(KEYFILE, null);
+  if (!KEYS) {
+    if (fs.existsSync(KEYFILE)) throw new Error("data/keys.json is damaged");
+    const v = webpush.generateVAPIDKeys(), k = await makePushKeys();
+    KEYS = { vapidPrivateKey: v.privateKey, subscriptionsPrivateKey: k.privateKey, public: { vapidPublicKey: v.publicKey, subscriptionsPublicKey: k.publicKey } };
+    if (!DRY) { fs.mkdirSync(path.dirname(KEYFILE), { recursive: true }); fs.writeFileSync(KEYFILE, JSON.stringify(KEYS) + "\n") }
+    log("Push keys created");
+  }
+  feed.push = KEYS.public;
+}
+
 // ---- 6. push -----------------------------------------------------------------------
 async function push(msgs) {
-  const pub = config.push && config.push.vapidPublicKey;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  const subKey = process.env.SUBSCRIPTIONS_PRIVATE_KEY;
+  const pub = (feed.push || config.push || {}).vapidPublicKey;
+  const priv = KEYS ? KEYS.vapidPrivateKey : process.env.VAPID_PRIVATE_KEY;
+  const subKey = KEYS ? JSON.stringify(KEYS.subscriptionsPrivateKey) : process.env.SUBSCRIPTIONS_PRIVATE_KEY;
   if (!msgs.length) { log("Nothing new to notify"); return }
   if (!pub || !priv || !subKey) { log("Push keys are not set up, skipping notifications"); return }
-  webpush.setVapidDetails(config.push.subject || "https://github.com/", pub, priv);
+  webpush.setVapidDetails((config.push && config.push.subject) || "https://github.com/", pub, priv);
   const jwk = JSON.parse(subKey);
   const files = fs.existsSync(DEVICES) ? fs.readdirSync(DEVICES).filter(f => f.endsWith(".json")) : [];
   if (!files.length) { log("No devices registered for notifications"); return }
