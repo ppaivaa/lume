@@ -50,7 +50,7 @@ The first check only records what already exists, so you are not flooded with al
 - **Archive:** archived papers are in Papers → Archived, where you can restore them. Closing Settings saves your changes.
 - **Themes:** Editorial (default: paper colours, Source Serif 4 and IBM Plex Sans, both under the SIL Open Font License, in `fonts/`) or Classic, in Settings → Theme.
 - **PDF and "why this paper":** a PDF button when OpenAlex knows a free copy (Unpaywall data), and the shared words that make a paper close to your work.
-- **Notes, tags and BibTeX:** papers in the reading list can carry a note and tags; Reading → Export BibTeX writes the list (or one tag) as a .bib file.
+- **Notes, tags and BibTeX:** papers in the reading list can carry a private note (see Privacy) and tags; Reading → Export BibTeX writes the list (or one tag) as a .bib file.
 - **Following:** add people or institutions in Settings; their new papers appear whatever the topic.
 - **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
@@ -60,7 +60,9 @@ The first check only records what already exists, so you are not flooded with al
 
 ## Privacy
 
-Your ORCID and topics are in `config.json`, in a public repository (public so that GitHub Pages is free). Notification subscriptions are encrypted with a key only the GitHub job has. The token stays on the device where you paste it. What you save, archive and read stays on that device.
+Your ORCID and topics are in `config.json`, in a public repository (public so that GitHub Pages is free). Notification subscriptions are encrypted with a key only the GitHub job has. The token stays on the device where you paste it. What you archive and read stays on that device.
+
+The reading list (papers, sections and tags) is in `library.json`, also public. Your notes are not: they stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
 
 ## Tests
 

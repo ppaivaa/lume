@@ -501,16 +501,23 @@ const LS={get(k,d){try{const v=localStorage.getItem("lume."+k);return v==null?d:
 const S=Object.assign({saved:{},hidden:{},read:{}},LS.get("state",{}));
 const saveS=()=>LS.set("state",S);
 /* reading list: a copy of each paper, so it stays after the paper leaves the daily feed.
-   Kept in library.json in your repository (shared by your devices) and on this device. */
+   Kept in library.json in your repository (shared by your devices) and on this device.
+   That repository is public: notes stay on the device, or go encrypted (scripts/notes.mjs). */
 let LIB=LS.get("library",[]), LIBSEC=LS.get("libSections",[]); // sections: your own groups for the reading list
 const inLib=id=>LIB.some(x=>x.id===id);
 const libKeep=x=>({id:x.id,title:x.title,authors:x.authors||"",venue:x.venue||"",date:x.date||"",doi:x.doi||"",url:x.url||"",type:x.type||"",oa:!!x.oa,abs:(x.abs||"").slice(0,1500),img:x.img||"",cites:x.cites||0,added:Date.now()});
 let libQ=Promise.resolve(), libWarned=false;
+const NOTES=import("./scripts/notes.mjs"); NOTES.catch(()=>{});
+const notePass=()=>LS.get("notePass","");
+const noteLocked=x=>!!x.noteEnc&&x.note===undefined;
 function saveLib(msg){
   LS.set("library",LIB); LS.set("libSections",LIBSEC);
   if(!(token()&&repo())){ if(!libWarned){ libWarned=true; toast(L("Saved on this device. Add your GitHub token in Settings to keep the list on all your devices.","Guardado neste aparelho. Põe o token do GitHub nas Definições para teres a lista em todos os aparelhos."),5000) } return }
-  const text=JSON.stringify({sections:LIBSEC,items:LIB},null,1)+"\n";
-  libQ=libQ.then(()=>putFile("library.json",text,msg||"Update reading list")).catch(e=>toast(L("Reading list not synced: ","Lista não sincronizada: ")+e.message,5000));
+  libQ=libQ.then(async()=>{
+    const N=await NOTES;
+    await N.sealNotes(LIB,notePass()); LS.set("library",LIB);
+    return putFile("library.json",JSON.stringify({sections:LIBSEC,items:LIB.map(N.publicItem)},null,1)+"\n",msg||"Update reading list");
+  }).catch(e=>toast(L("Reading list not synced: ","Lista não sincronizada: ")+e.message,5000));
 }
 function toggleLib(x){
   if(inLib(x.id)) LIB=LIB.filter(y=>y.id!==x.id); else { LIB.unshift(libKeep(x)); delete S.hidden[x.id]; saveS() }
@@ -547,7 +554,7 @@ async function load(){
     // through the API when there is a token: Pages can serve a copy a minute old
     const j=token()&&repo()?JSON.parse(decodeURIComponent(escape(atob((await gh(`/repos/${repo()}/contents/library.json`)).content.replace(/\n/g,""))))):await (await fetch("library.json?t="+Date.now(),{cache:"no-store"})).json();
     if(j&&Array.isArray(j.sections)){ LIBSEC=j.sections; LS.set("libSections",LIBSEC) }
-    if(j&&Array.isArray(j.items)){ const local=LIB.filter(x=>!j.items.some(y=>y.id===x.id)&&!LS.get("libSynced",false)); LIB=[...local,...j.items]; LS.set("library",LIB); LS.set("libSynced",true); if(local.length) saveLib("Reading list from this device") }
+    if(j&&Array.isArray(j.items)){ const redo=await (await NOTES).openNotes(j.items,LIB,notePass()); const local=LIB.filter(x=>!j.items.some(y=>y.id===x.id)&&!LS.get("libSynced",false)); LIB=[...local,...j.items]; LS.set("library",LIB); LS.set("libSynced",true); if(local.length) saveLib("Reading list from this device"); else if(redo&&token()) saveLib("Update reading list") }
   }catch(_){}
   // papers starred before the reading list existed
   const old=Object.keys(S.saved).filter(id=>!inLib(id)).map(id=>[...(feed.papers||[]),...(feed.citations||[])].find(x=>x.id===id)).filter(Boolean);
@@ -990,6 +997,7 @@ function notesHTML(id){
   const secSel=`<div class="addrow" style="margin:12px 0 4px"><span style="font-size:13.5px;color:var(--ink2)">${L("Section","Secção")}</span><select class="field" id="secsel" data-id="${esc(id)}" style="flex:1;text-align:left">${[`<option value="">${L("No section","Sem secção")}</option>`,...LIBSEC.map(x=>`<option value="${esc(x)}" ${it.section===x?"selected":""}>${esc(x)}</option>`),`<option value="__new">${L("+ New section…","+ Nova secção…")}</option>`].join("")}</select></div>`;
   return `<div class="notes" style="margin-top:22px"><h2 class="sec" style="margin-top:0"><span>${L("Your notes","As tuas notas")}</span></h2>${secSel}
     <textarea id="note" data-id="${esc(id)}" placeholder="${L("Write what matters about this paper…","Escreve o que importa neste artigo…")}" style="margin-top:10px">${esc(it.note||"")}</textarea>
+    <p class="hint" style="margin:4px 2px 0">${noteLocked(it)?L("This paper has a note from another device. Enter your notes password in Settings to read it.","Este artigo tem uma nota de outro aparelho. Põe a palavra-passe das notas nas Definições para a leres."):notePass()?L("Encrypted before it leaves this device.","Cifrada antes de sair deste aparelho."):L("Only on this device. Set a notes password in Settings to have it on the others.","Só neste aparelho. Define uma palavra-passe das notas nas Definições para a teres nos outros.")}</p>
     <div class="tags">${(it.tags||[]).map(t=>`<button class="tag mine" data-a="untag" data-tag="${esc(t)}">${esc(t)} <span class="x">×</span></button>`).join("")}</div>
     <div class="addrow" style="margin-top:8px"><input id="newtag" placeholder="${L("Add a tag (e.g. thesis, methods)","Adicionar etiqueta (ex.: tese, métodos)")}" enterkeyhint="done" autocomplete="off"><button data-a="addtag">${L("Add","Adicionar")}</button></div></div>`;
 }
@@ -1004,7 +1012,7 @@ document.addEventListener("change",e=>{
   if(v==="__new"){ v=askSection(); if(!v){ refreshDetail(id); return } if(!LIBSEC.includes(v)) LIBSEC.push(v) }
   it.section=v||undefined; saveLib(v?"Move to section "+v:"Remove from section"); refreshDetail(id); render();
 });
-document.addEventListener("input",e=>{ if(e.target.id!=="note") return; const it=libItem(e.target.dataset.id); if(!it) return; it.note=e.target.value; LS.set("library",LIB); clearTimeout(noteTimer); noteTimer=setTimeout(()=>saveLib("Note on a paper"),1500) });
+document.addEventListener("input",e=>{ if(e.target.id!=="note") return; const it=libItem(e.target.dataset.id); if(!it) return; it.note=e.target.value; it.noteAt=Date.now(); it.noteDirty=true; LS.set("library",LIB); clearTimeout(noteTimer); if(notePass()) noteTimer=setTimeout(()=>saveLib("Update reading list"),1500) });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="newtag"){ e.preventDefault(); addTag(selected||$("#sheet").dataset.id) } });
 /* authors of a paper with their OpenAlex ids, to show them all and to follow one */
 async function loadAuthors(id){
@@ -1064,6 +1072,7 @@ function closeSheet(){
   const sh=$("#sheet");
   if(sh.dataset.mode==="settings"&&sh.classList.contains("on")&&draft){
     readForm();
+    if($("#npass")&&$("#npass").value!==notePass()) setNotePass();
     if(JSON.stringify(draft)!==JSON.stringify(config||{})){
       if(token()&&repo()) saveConfig({disabled:false,textContent:""});
       else toast(L("Your changes were not saved: add the GitHub token in Settings first","As alterações não foram guardadas: põe primeiro o token do GitHub nas Definições"),5000);
@@ -1379,6 +1388,10 @@ function renderSettings(){
   <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
+  <div class="grp-label">${L("Private notes","Notas privadas")}</div>
+  <div class="grp"><div class="item"><div class="lbl">${L("Notes password","Palavra-passe das notas")}</div><div class="addrow"><input class="field" id="npass" type="password" value="${esc(notePass())}" placeholder="${L("At least 12 characters","Pelo menos 12 caracteres")}" autocomplete="off"><button data-a2="notepass">${L("Save","Guardar")}</button></div></div></div>
+  <p class="help">${L("Without a password, your notes stay on this device. With one, they are encrypted before going to the repository, which is public, and open on your other devices with the same password. If you forget it, nobody can recover it.","Sem palavra-passe, as tuas notas ficam só neste aparelho. Com ela, são cifradas antes de irem para o repositório, que é público, e abrem nos teus outros aparelhos com a mesma palavra-passe. Se a esqueceres, ninguém a consegue recuperar.")}</p>
+
   <div class="grp-label">${L("Notifications","Notificações")}</div>
   <div class="grp"><div class="item"><div style="font-size:14px;color:var(--ink2)">${!pushOk?(/iPhone|iPad/.test(navigator.userAgent)&&!standalone?L("On iPhone, first add Lume to the Home Screen (Share › Add to Home Screen) and open it from there.","No iPhone, adiciona primeiro a Lume ao ecrã principal (Partilhar › Adicionar ao ecrã principal) e abre-a a partir daí."):L("This browser does not support notifications.","Este navegador não suporta notificações.")):LS.get("pushOn",false)&&Notification.permission==="granted"?L("On for this device.","Ativas neste dispositivo."):L("Get an alert when there is something new.","Recebe um aviso quando houver novidades.")}</div>
     ${pushOk?`<button class="btn full" style="margin-top:10px" data-a2="push">${LS.get("pushOn",false)?L("Register this device again","Registar este dispositivo de novo"):L("Turn on notifications","Ativar notificações")}</button>`:""}</div>
@@ -1420,6 +1433,7 @@ $("#sheet").addEventListener("click",e=>{
   if(a==="suggest") return loadSuggestions();
   if(a==="followsearch") return followSearch();
   if(a==="save") return saveConfig(t);
+  if(a==="notepass") return setNotePass(t);
   if(a==="exportsetup") return exportSetup();
   if(a==="importsetup") return importSetup();
   if(a==="run") return runNow(t);
@@ -1434,7 +1448,24 @@ $("#sheet").addEventListener("keydown",e=>{
 });
 function needToken(){ if(token()&&repo()) return false; toast(L("The GitHub repository or token is missing","Falta o repositório ou o token do GitHub"),3500); return true }
 /* moving to a new home-screen icon: each icon on iOS keeps its own storage, so carry it over by hand */
-const SETUP_KEYS=["token","repo","zotero","theme","lang","state","sort","topicsOpen","library","libSections","libSynced"];
+/* the password that encrypts the notes; each device needs the same one */
+async function setNotePass(btn={}){
+  const v=$("#npass").value, old=notePass(), N=await NOTES;
+  const again=()=>{ if($("#sheet").dataset.mode==="settings"&&$("#sheet").classList.contains("on")) renderSettings() };
+  if(v===old) return;
+  if(v&&v.length<N.MIN_PASSWORD) return toast(L(`Use at least ${N.MIN_PASSWORD} characters: the encrypted notes are in a public place.`,`Usa pelo menos ${N.MIN_PASSWORD} caracteres: as notas cifradas ficam num sítio público.`),5000);
+  btn.disabled=true;
+  try{
+    if(!v){ LS.set("notePass",""); toast(L("New notes stay on this device","As notas novas ficam só neste aparelho")); return again() }
+    let bad=0;
+    for(const x of LIB) if(x.noteEnc){ try{ const n=await N.decryptNote(x.noteEnc,v); if(x.note===undefined||(!x.noteDirty&&n.at>(x.noteAt||0))){ x.note=n.text; x.noteAt=n.at } }catch(_){ if(x.note===undefined) bad++; else x.noteDirty=true } }
+    if(bad&&!confirm(L(`This password does not open ${bad} of your notes. Use it anyway? Those notes stay locked on this device.`,`Esta palavra-passe não abre ${bad} das tuas notas. Usar mesmo assim? Essas notas ficam fechadas neste aparelho.`))) return;
+    for(const x of LIB) if(x.note&&!x.noteEnc) x.noteDirty=true;
+    LS.set("notePass",v); saveLib("Update reading list"); render(); again();
+    toast(L("Notes password saved. Use the same one on your other devices.","Palavra-passe guardada. Usa a mesma nos outros aparelhos."),4000);
+  }finally{ btn.disabled=false }
+}
+const SETUP_KEYS=["token","notePass","repo","zotero","theme","lang","state","sort","topicsOpen","library","libSections","libSynced"];
 async function exportSetup(){
   const o={}; for(const k of SETUP_KEYS){ const v=localStorage.getItem("lume."+k); if(v!=null) o[k]=v }
   const code="LUME1:"+b64(JSON.stringify(o));

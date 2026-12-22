@@ -106,3 +106,26 @@ test("50% means close to your work, also when you write about several subjects",
   assert.ok(s(close) >= 50, `close ${s(close)}`);
   for (const w of far) assert.ok(s(w) < 50, `${w.title} ${s(w)}`);
 });
+import { sealNotes, openNotes, publicItem } from "./notes.mjs";
+test("notes: never published as written, and shared only through the password", async () => {
+  const pass = "correct horse battery", copy = x => JSON.parse(JSON.stringify(x));
+  const phone = [{ id: "a", title: "A", note: "secret idea", noteAt: 1, noteDirty: true }];
+  await sealNotes(phone, "");
+  assert.deepEqual(phone.map(publicItem), [{ id: "a", title: "A" }]);          // no password: device only
+  const same = copy(phone.map(publicItem)); await openNotes(same, phone, "");
+  assert.equal(same[0].note, "secret idea");                                    // and a reload keeps it
+  await sealNotes(phone, pass);
+  const pub = copy(phone.map(publicItem));
+  assert.ok(!JSON.stringify(pub).includes("secret") && pub[0].noteEnc && !phone[0].noteDirty);
+  const locked = copy(pub); await openNotes(locked, [], "another password!");
+  assert.equal(locked[0].note, undefined); assert.ok(locked[0].noteEnc);
+  const mac = copy(pub); await openNotes(mac, [], pass);
+  assert.equal(mac[0].note, "secret idea");
+  // deleting the note on the Mac reaches the phone, but not over a newer note written there
+  Object.assign(mac[0], { note: "", noteAt: 5, noteDirty: true }); await sealNotes(mac, pass);
+  const p1 = copy(mac.map(publicItem)); await openNotes(p1, phone, pass); assert.equal(p1[0].note, "");
+  const p2 = copy(mac.map(publicItem)); await openNotes(p2, [{ ...phone[0], note: "newer", noteAt: 9, noteDirty: true }], pass); assert.equal(p2[0].note, "newer");
+  // a note published by an old version is taken in and the list redone without it
+  const old = [{ id: "b", note: "old" }]; assert.equal(await openNotes(old, [], ""), true);
+  assert.equal(old[0].note, "old"); assert.deepEqual(publicItem(old[0]), { id: "b" });
+});
