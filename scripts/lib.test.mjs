@@ -129,3 +129,28 @@ test("notes: never published as written, and shared only through the password", 
   const old = [{ id: "b", note: "old" }]; assert.equal(await openNotes(old, [], ""), true);
   assert.equal(old[0].note, "old"); assert.deepEqual(publicItem(old[0]), { id: "b" });
 });
+import fs from "node:fs";
+import { isEvent, inField, uniqueEvents, curatedEvents } from "./events.mjs";
+test("events: only the field, each once", () => {
+  const kws = ["enzyme engineering", "computational chemistry", "structural biology", "plastic recycling"];
+  const ok = n => inField({ name: n, acronym: "" }, kws);
+  for (const n of ["10th International Conference on Civil Engineering", "Conference on Software Engineering", "Computational Intelligence Symposium", "Recycling of Concrete Structures", "Biomedical Engineering and Science"]) assert.ok(!ok(n), n);
+  for (const n of ["Enzyme Engineering XXIX", "Theoretical Chemistry Symposium", "Bioinformatics and Computational Biology", "Biocatalysis Meeting", "Plastic Recycling Forum"]) assert.ok(ok(n), n);
+  assert.ok(!isEvent({ name: "Er(r)go journal next issue", acronym: "" }));
+  const u = uniqueEvents([
+    { id: "1", acronym: "ICBCB 2027", name: "IEEE--2027 15th International Conference on Bioinformatics (ICBCB 2027)", start: "2027-03-01", keywords: ["a"] },
+    { id: "2", acronym: "ICBCB--IEEE", name: "2027 15th International Conference on Bioinformatics (ICBCB)--EI", start: "2027-03-01", deadline: "2027-01-05", keywords: ["b"] },
+    { id: "3", acronym: "ICBCB 2028", name: "16th International Conference on Bioinformatics", start: "2028-03-01", keywords: ["a"] },
+  ]);
+  assert.deepEqual(u.map(e => e.id), ["1", "3"]); assert.deepEqual(u[0].keywords, ["a", "b"]); assert.equal(u[0].deadline, "2027-01-05");
+});
+test("conferences.json can be read", () => {
+  const list = JSON.parse(fs.readFileSync(new URL("../conferences.json", import.meta.url)));
+  assert.equal(new Set(list.map(e => e.id)).size, list.length);
+  for (const e of list) {
+    assert.ok(/^https:/.test(e.url) && e.acronym && e.where, e.id);
+    for (const k of ["start", "end", "deadline"]) assert.ok(e[k] === "" || /^\d{4}-\d\d-\d\d$/.test(e[k]), `${e.id} ${k}`);
+    assert.ok(e.start <= e.end && e.deadline <= e.start, e.id);
+  }
+  assert.equal(curatedEvents(list, "9999-01-01").length, 0);
+});

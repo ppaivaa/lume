@@ -14,6 +14,7 @@ import {
   parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
 import { makeScorer } from "./score.mjs";
+import { isEvent, inField, sameEvent, uniqueEvents, curatedEvents } from "./events.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONFIG = path.join(ROOT, "config.json");
@@ -274,6 +275,16 @@ async function events() {
   const kws = (config.conferenceKeywords || []).map(s => String(s).trim()).filter(Boolean);
   const seen = new Set(feed.seen.keywords);
   const added = [];
+  const fits = e => isEvent(e) && (e.keywords.includes("field") || inField(e, kws));
+  // an event already in the list under another number keeps the entry it has
+  const fresh = list => uniqueEvents(list).filter(e => !feed.events.some(x => x.id !== e.id && sameEvent(x, e)));
+  // the meetings of the field, kept by hand in conferences.json, come first
+  const curated = curatedEvents(readJSON(path.join(ROOT, "conferences.json"), []), today), ids = new Set(curated.map(e => e.id));
+  feed.events = feed.events.filter(e => e.source === "curated" ? ids.has(e.id) : fits(e) && !curated.some(c => sameEvent(c, e)));
+  added.push(...mergeItems(feed.events, curated, { now, baseline: !feed.seen.curated, update: (old, it) => Object.assign(old, it) }));
+  feed.seen.curated = true;
+  feed.events = uniqueEvents(feed.events);
+  log(`Events curated: ${curated.length} upcoming`);
   for (const kw of kws) {
     await step(`events "${kw}"`, async () => {
       // the keyword search and the category of the same name find different events
@@ -284,15 +295,14 @@ async function events() {
       const byId = new Map();
       for (const html of pages) for (const e of parseWikiCfp(html, kw)) byId.set(e.id, e);
       // only events that have not happened yet; undated ones only if their deadline is still ahead
-      // WikiCFP also lists journal calls for papers, which are not events
-      const list = [...byId.values()]
-        .filter(e => !/\b(journal|special issue|book chapter|call for chapters)\b/i.test(e.name + " " + e.acronym))
-        .filter(e => e.start ? (e.end || e.start) >= today : e.deadline >= today);
+      const all = [...byId.values()].filter(e => e.start ? (e.end || e.start) >= today : e.deadline >= today);
+      // WikiCFP answers with events that have only one of the words, and with journal calls
+      const list = fresh(all.filter(fits));
       added.push(...mergeItems(feed.events, list, {
         now, baseline: !seen.has(kw.toLowerCase()),
         update: (old, it) => { Object.assign(old, { ...it, keywords: [...new Set([...(old.keywords || []), kw])], found: old.found, baseline: old.baseline }) },
       }));
-      log(`Events "${kw}": ${list.length} upcoming`);
+      log(`Events "${kw}": ${list.length} of ${all.length} upcoming are in the field`);
     });
     await sleep(1500); // be gentle with WikiCFP
   }
@@ -306,7 +316,7 @@ async function events() {
     const byId = new Map();
     for (const e of await ask(`[[Academic_Field::${fields.map(f => "Academic Field:" + f).join("||")}]]`, "field")) byId.set(e.id, e);
     for (const kw of kws) { for (const e of await ask(`[[Title_Search::~*${kw.toLowerCase().replace(/[\[\]|*]/g, "")}*]]`, kw)) byId.set(e.id, e); await sleep(300) }
-    const list = [...byId.values()];
+    const list = fresh([...byId.values()].filter(fits));
     added.push(...mergeItems(feed.events, list, { now, baseline: !feed.seen.confident, update: (old, it) => Object.assign(old, { ...it, found: old.found, baseline: old.baseline }) }));
     feed.seen.confident = true;
     log(`Events ConfIDent: ${list.length} upcoming`);

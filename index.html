@@ -637,7 +637,7 @@ function tIcon(t,follow){ const k=follow?null:(TI_RULES.find(([re])=>re.test(t))
 const isFollow=t=>(feed.following||[]).includes(t);
 const secIcon=k=>`<span class="si">${I[k]}</span>`;
 const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")],["lista",L("Reading","Leitura")]];
-const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent"};
+const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent",curated:L("Lume's list","Lista da Lume")};
 
 /* ---------- pieces ---------- */
 const linkOf=x=>x.doi?"https://doi.org/"+x.doi:(x.url||(x.id&&/^W\d+$/.test(x.id)?"https://openalex.org/"+x.id:""));
