@@ -535,7 +535,34 @@ const colorOf=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>
 /* ---------- local state ---------- */
 const LS={get(k,d){try{const v=localStorage.getItem("lume."+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem("lume."+k,JSON.stringify(v))}catch(_){}}};
 const S=Object.assign({saved:{},hidden:{},read:{}},LS.get("state",{}));
-const saveS=()=>LS.set("state",S);
+const saveS=()=>{ LS.set("state",S); stateChanged() };
+/* what you read, archived, saved and dismissed goes to state.json in your private repository,
+   a little after you stop, so all your devices agree (scripts/state.mjs). With everything in
+   one public repository it stays on the device. */
+const STATE=import("./scripts/state.mjs"); STATE.catch(()=>{});
+let stateTimer=null, stateQ=Promise.resolve();
+const canSyncState=()=>isPrivate()&&!!token();
+async function stateChanged(){ const M=await STATE, log=LS.get("stateLog",{}); if(M.record(log,S,Date.now())){ LS.set("stateLog",log); LS.set("stateDirty",true) } if(canSyncState()&&LS.get("stateDirty",false)){ clearTimeout(stateTimer); stateTimer=setTimeout(syncState,15000) } }
+function syncState(){ clearTimeout(stateTimer); return stateQ=stateQ.then(syncState0).catch(()=>{}) } // what fails now goes with the next change or visit
+async function syncState0(){
+  const M=await STATE; if(!canSyncState()) return;
+  const where=`/repos/${repo()}/contents/state.json`, key=conn();
+  for(let i=0;i<3;i++){
+    let sha, remote={};
+    try{ const f=await gh(where); sha=f.sha; remote=JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\s/g,""))))) }catch(e){ if(e.status!==404) throw e }
+    if(conn()!==key) return;
+    const log=LS.get("stateLog",{}); M.record(log,S,Date.now());
+    const before=JSON.stringify(M.setsOf(log)); M.join(log,remote); M.tidyLog(log,Date.now());
+    const sets=M.setsOf(log), other={}; M.join(other,remote);
+    LS.set("stateLog",log);
+    if(JSON.stringify(sets)!==before){ Object.assign(S,sets); LS.set("state",S); render() }
+    if(!M.join(other,log)){ LS.set("stateDirty",false); return } // the repository already has it all
+    const body=JSON.stringify({message:"Read and archived",content:b64(JSON.stringify(log)+"\n"),sha});
+    // keepalive lets it finish while the app is being closed, but browsers cap it at 64 KB
+    try{ await gh(where,{method:"PUT",keepalive:body.length<60000,body}); LS.set("stateDirty",false); return }
+    catch(e){ if(e.status!==409&&e.status!==422) throw e } // another device saved at the same time: join again
+  }
+}
 /* reading list: a copy of each paper, so it stays after the paper leaves the daily feed.
    Kept in library.json in your repository (shared by your devices) and on this device.
    Notes stay on the device, or go encrypted (scripts/notes.mjs). */
@@ -564,8 +591,9 @@ let prevVisit=LS.get("lastVisit",0);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
 let view=(location.hash||"#hoje").slice(1);
 const F={quem:"people",libsec:"",secman:false,libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
-const isNew=x=>!x.baseline&&!S.read[x.id]&&x.found>prevVisit;
-const unread=x=>!S.read[x.id];
+const marked=(k,x)=>!!S[k][x.id]||(x.alt||[]).some(id=>S[k][id]); // in any version of the paper
+const isNew=x=>!x.baseline&&!marked("read",x)&&x.found>prevVisit;
+const unread=x=>!marked("read",x);
 
 /* ---------- GitHub ---------- */
 function repoGuess(){ const h=location.hostname.match(/^([^.]+)\.github\.io$/i), seg=location.pathname.split("/").filter(Boolean)[0]; return h?`${h[1]}/${seg||h[1]+".github.io"}`:"" }
@@ -621,12 +649,26 @@ async function load(){
   // papers starred before the reading list existed
   const old=Object.keys(S.saved).filter(id=>!inLib(id)).map(id=>[...(feed.papers||[]),...(feed.citations||[])].find(x=>x.id===id)).filter(Boolean);
   if(old.length){ old.forEach(x=>{ LIB.push(libKeep(x)); delete S.saved[x.id] }); saveS(); saveLib("Reading list from saved papers") }
+  await syncState();
   config=config||{};
   for(const k in X) delete X[k]; // read again what the daily job may have changed
   rescore();
   LS.set("lastVisit",Date.now());
   render();
   if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
+  if(f.d&&!locked) morningSearch();
+}
+/* GitHub often starts the daily search hours late. So the first time the app opens after
+   07:00 and there was no search yet today, it asks for one. */
+async function morningSearch(){
+  const n=new Date(), day=n.toDateString(), seven=new Date(n.getFullYear(),n.getMonth(),n.getDate(),7).getTime();
+  if(!token()||!repo()||searching||n.getTime()<seven||Date.parse(feed.updated||0)>=seven||LS.get("askedOn","")===day) return;
+  LS.set("askedOn",day);
+  try{
+    const run=(await gh(`/repos/${repo()}/actions/workflows/update.yml/runs?per_page=1`)).workflow_runs[0];
+    if(!(run&&run.status!=="completed")) await gh(`/repos/${repo()}/actions/workflows/update.yml/dispatches`,{method:"POST",body:JSON.stringify({ref:"main"})});
+    searching=Date.now(); render(); pollForUpdate();
+  }catch(_){ LS.set("askedOn","") }
 }
 /* relevance: the same scoring file the daily job uses, so the numbers match. It runs here
    too so that "more like this" / "less like this" change the order at once. */
@@ -647,7 +689,7 @@ const topicName=t=>t==="Related to your work"?L(t,"Próximo do teu trabalho"):t;
 const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
 const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
 const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
-const cites=()=>(feed.citations||[]).filter(c=>!S.hidden[c.id]).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+const cites=()=>(feed.citations||[]).filter(c=>!marked("hidden",c)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 const events=()=>(feed.events||[]).filter(e=>!S.hidden[e.id]&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
 const byId=id=>[...(feed.papers||[]),...(feed.citations||[]),...(feed.events||[]),...LIB,...FOUND,...(feed.myWorks||[])].find(x=>x.id===id);
 let FOUND=[]; // search results
@@ -1016,7 +1058,7 @@ function retractions(all){
 /* ---------- why they cite you ---------- */
 const nTitle=s=>String(s||"").toLowerCase().replace(/<[^>]+>/g,"").replace(/[^a-z0-9]+/g," ").trim();
 function sentences(mineId,w){
-  const D=extra("contexts"), list=((D&&D.by)||{})[mineId]||[], doi=String(w.doi||"").toLowerCase(), t=nTitle(w.title);
+  const D=extra("contexts"), list=[mineId,...(((feed.myWorks||[]).find(m=>m.id===mineId)||{}).alt||[])].flatMap(i=>((D&&D.by)||{})[i]||[]), doi=String(w.doi||"").toLowerCase(), t=nTitle(w.title);
   const hit=(doi&&list.find(c=>c.doi===doi))||(t.length>20&&list.find(c=>nTitle(c.title)===t));
   return hit?hit.s:[];
 }
@@ -1471,7 +1513,7 @@ async function loadCiting(id){
   if(CITING[id]) return;
   CITING[id]={busy:true,list:[]};
   try{
-    const r=await (await fetch(`https://api.openalex.org/works?filter=cites:${id}&sort=publication_date:desc&per-page=100&select=id,doi,title,publication_date,primary_location,authorships`)).json();
+    const r=await (await fetch(`https://api.openalex.org/works?filter=cites:${[id,...((byId(id)||{}).alt||[])].join("|")}&sort=publication_date:desc&per-page=100&select=id,doi,title,type,publication_date,primary_location,authorships`)).json();
     CITING[id]={list:(r.results||[]).map(w=>({id:String(w.id).split("/").pop(),doi:String(w.doi||"").replace(/^https?:\/\/doi\.org\//,""),title:w.title||"Untitled",date:w.publication_date||"",venue:((w.primary_location||{}).source||{}).display_name||"",
       authors:(w.authorships||[]).slice(0,3).map(a=>(a.author||{}).display_name).filter(Boolean).join(", ")+((w.authorships||[]).length>3?" et al.":""),
       self:(w.authorships||[]).some(a=>a.author&&String(a.author.id).endsWith("/"+(feed.author||{}).id))})),total:(r.meta||{}).count||0};
@@ -1684,7 +1726,7 @@ async function setNotePass(btn={}){
     toast(L("Notes password saved. Use the same one on your other devices.","Palavra-passe guardada. Usa a mesma nos outros aparelhos."),4000);
   }finally{ btn.disabled=false }
 }
-const SETUP_KEYS=["token","notePass","repo","zotero","theme","lang","state","sort","topicsOpen","library","libSections","libSynced"];
+const SETUP_KEYS=["token","notePass","repo","zotero","theme","lang","state","sort","topicsOpen","stateLog","library","libSections","libSynced"];
 async function exportSetup(){
   const o={}; for(const k of SETUP_KEYS){ const v=localStorage.getItem("lume."+k); if(v!=null) o[k]=v }
   const code="LUME1:"+b64(JSON.stringify(o));
@@ -1766,7 +1808,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch
 addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; render() } });
 addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet() });
 addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="libq"){ e.preventDefault(); libSearch() } });
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") load() });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") load(); else if(LS.get("stateDirty",false)) syncState() });
 render(); load();
 </script>
 </body>

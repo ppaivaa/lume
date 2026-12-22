@@ -61,8 +61,9 @@ The first check only records what already exists, so you are not flooded with al
 - **Retractions:** every day the job checks your papers, everything they cite and your reading list against the retractions OpenAlex knows (from Retraction Watch), links the notice through Crossref and sends an alert for new ones.
 - **Month in review:** `month.html` shows new citations, who made them and the closest papers of a month, ready to share or print. It is made only from the public feed; the reading list and your notes never enter it. An alert with last month's page arrives at the start of each month.
 - **How they cite you:** the sentence in which a paper cites yours, from Semantic Scholar and, for open-access papers, from the full text in Europe PMC. Not every paper has one, and both sources are slow, so they fill in over several days. Semantic Scholar often refuses requests without a key; a free one (semanticscholar.org/product/api), saved as the secret `SEMANTIC_SCHOLAR_KEY`, is optional.
+- **Versions:** a preprint and its article, or two editions of a journal, are one paper: in your papers, among those who cite you and in the counts.
 - **Calendar:** Events → Subscribe adds `data/lume.ics` to any calendar app, with conferences and submission deadlines that update by themselves.
-- The job runs every morning, soon after 07:00 Lisbon time (GitHub often starts scheduled jobs hours late, so there is an attempt every hour and the first one after 07:00 does the search), whenever you change the settings, and when you tap **Check for news now**.
+- The job runs every morning, soon after 07:00 Lisbon time (GitHub often starts scheduled jobs hours late, so there is an attempt every hour and the first one after 07:00 does the search), whenever you change the settings, the first time you open the app after 07:00 if there was no search yet that day, and when you tap **Check for news now**.
 
 ## Privacy
 
@@ -71,7 +72,7 @@ The code is public, because free GitHub Pages needs that. Your data does not hav
 - **Private data (recommended).** A second, private repository keeps your settings, reading list, results and daily job. The public address shows an empty app; your data opens only on devices that have your token.
 - **Everything in one repository.** The simplest, but anyone can read your ORCID, topics, reading list and results.
 
-The token stays on the device where you paste it, and so does what you archive and read. Your notes stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
+The token stays on the device where you paste it. What you read, archive, save and dismiss is shared by your devices through `state.json` in the private repository; with everything in one public repository, it stays on the device. Your notes stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
 
 ### Keep the data private
 

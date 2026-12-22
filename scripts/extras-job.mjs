@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DAY, isoDay, shortId, normTitle } from "./lib.mjs";
+import { groups } from "./versions.mjs";
 import { rankCiters, mergeRetractions, retractionNote, noticeOf, monthReview, monthNote, prevMonth, tidy, jatsContexts, icsFeed } from "./extras.mjs";
 
 // ctx: {feed, config, now, oa, sleep, log, step, DATA, ROOT, DRY, works}
@@ -15,13 +16,14 @@ export async function extras(ctx) {
   let citing = new Map(); // every paper that cites yours, as OpenAlex returned it
   const notMine = new Set((config.notMine || []).map(String));
   const own = (works || []).filter(w => !notMine.has(shortId(w.id)));
+  const shown = new Map((feed.myWorks || []).flatMap(w => [w.id, ...(w.alt || [])].map(id => [id, w.id]))); // any version of a paper -> the one shown
   const ownDoi = w => String(w.doi || "").replace(/^https?:\/\/doi\.org\//i, "").toLowerCase();
 
   // ---- who cites you most ----
   if (own.length && feed.author) await step("citers", async () => {
     const ids = own.filter(w => w.cited_by_count > 0).map(w => shortId(w.id)), all = new Map();
     for (let i = 0; i < ids.length; i += 50) for (let page = 1; page <= 10; page++) {
-      const r = await oa("/works", { filter: `cites:${ids.slice(i, i + 50).join("|")}`, sort: "publication_date:desc", "per-page": 200, page, select: "id,doi,title,publication_date,primary_location,authorships,referenced_works" });
+      const r = await oa("/works", { filter: `cites:${ids.slice(i, i + 50).join("|")}`, sort: "publication_date:desc", "per-page": 200, page, select: "id,doi,title,type,publication_date,primary_location,authorships,referenced_works" });
       for (const w of r.results || []) all.set(shortId(w.id), w);
       await sleep(200);
       if ((r.results || []).length < 200) break;
@@ -32,7 +34,10 @@ export async function extras(ctx) {
       const id = shortId(a.author.id);
       if (id !== feed.author.id) coauthors.add(id); else for (const i of a.institutions || []) if (i.id) home.add(shortId(i.id));
     }
-    const res = rankCiters([...all.values()], { me: feed.author.id, mine: new Set(own.map(w => shortId(w.id))), coauthors, home });
+    // a preprint and its article count once
+    const once = groups([...all.values()].map(w => ({ id: shortId(w.id), title: w.title, type: w.type, date: w.publication_date, w }))).map(g => g.length === 1 ? g[0].w
+      : { ...g[0].w, referenced_works: [...new Set(g.flatMap(x => x.w.referenced_works || []))], authorships: g[0].w.authorships });
+    const res = rankCiters(once, { me: feed.author.id, mine: new Set(own.map(w => shortId(w.id))), coauthors, home });
     write("citers.json", JSON.stringify({ at: today, ...res }) + "\n");
     log(`Citers: ${res.total} citing papers (${res.self} self), ${res.people.length} people and ${res.groups.length} groups cite you more than once`);
   });
@@ -43,7 +48,7 @@ export async function extras(ctx) {
     const mark = (id, k) => { if (!/^W\d+$/.test(id)) return; const a = kinds.get(id) || []; if (!a.includes(k)) a.push(k); kinds.set(id, a) };
     for (const w of own) {
       const me = shortId(w.id); mark(me, "mine");
-      for (const r of (w.referenced_works || []).map(shortId)) { mark(r, "cited"); by.set(r, [...(by.get(r) || []), me]) }
+      for (const r of (w.referenced_works || []).map(shortId)) { mark(r, "cited"); by.set(r, [...new Set([...(by.get(r) || []), shown.get(me) || me])]) }
     }
     // only the ids of the saved papers are read, never the notes
     for (const x of read(path.join(ROOT, "library.json"), {}).items || []) if (x && x.id) mark(String(x.id), "saved");

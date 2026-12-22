@@ -1,6 +1,6 @@
 // Lume service worker: works offline, shows push notifications, opens the right tab when tapped.
-const CACHE = "lume-v27";
-const SHELL = ["./", "index.html", "month.html", "manifest.webmanifest", "icons/lume.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "scripts/score.mjs", "scripts/notes.mjs"];
+const CACHE = "lume-v28";
+const SHELL = ["./", "index.html", "month.html", "manifest.webmanifest", "icons/lume.svg", "icons/icon-192.png", "icons/apple-touch-icon.png", "scripts/score.mjs", "scripts/notes.mjs", "scripts/state.mjs"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {

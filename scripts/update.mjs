@@ -19,6 +19,7 @@ import { makeScorer } from "./score.mjs";
 import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEvents } from "./events.mjs";
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
+import { groups, altOf, foldCitations, titleKey } from "./versions.mjs";
 
 const PRIVATE = !!process.env.LUME_DATA;
 const ROOT = PRIVATE ? path.resolve(process.env.LUME_DATA) : path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -87,7 +88,7 @@ async function profile() {
     byYear: (a.counts_by_year || []).map(y => ({ year: y.year, cites: y.cited_by_count, works: y.works_count })).sort((x, y) => x.year - y.year),
   };
   // your works, most cited first
-  const prev = new Map(feed.myWorks.map(w => [w.id, w.cites]));
+  const prev = new Map(feed.myWorks.map(w => [w.id, w.cites])), hadAlt = new Map(feed.myWorks.map(w => [w.id, (w.alt || []).join()]));
   // plain page numbers: cursor paging needs an API key, and 5 x 200 works is plenty
   let works = [];
   for (let page = 1; page <= 5; page++) {
@@ -103,6 +104,22 @@ async function profile() {
     authors: authList(w),
     cites: w.cited_by_count || 0, prev: prev.has(shortId(w.id)) ? prev.get(shortId(w.id)) : null,
   }));
+  // two records of the same work (preprint and article, two editions) are one paper, cited by
+  // whoever cites any of them, each citing paper counted once
+  const typeOf = new Map(works.map(w => [shortId(w.id), w.type]));
+  const out = [];
+  for (const g of groups(feed.myWorks.map(w => ({ ...w, type: typeOf.get(w.id) })))) {
+    const { type, ...w } = g[0];
+    if (g.length > 1) {
+      w.alt = altOf(g);
+      const r = await step("versions", () => oa("/works", { filter: `cites:${[w.id, ...w.alt].join("|")}`, "per-page": 1, select: "id" }));
+      w.cites = Math.max(w.cites, (r && r.meta && r.meta.count) || 0);
+      // the count changed because of the join, not because of new citations
+      if (hadAlt.get(w.id) !== w.alt.join()) w.prev = null;
+    }
+    out.push(w);
+  }
+  feed.myWorks = out.sort((a, b) => b.cites - a.cites);
   if (!feed.author.h) feed.author.h = hIndex(feed.myWorks.map(w => w.cites));
   // what this person writes about, for the relevance score (score.mjs)
   feed.profileDocs ||= {};
@@ -127,10 +144,10 @@ async function profile() {
 // ---- 2. who cited you ------------------------------------------------------------
 async function citations() {
   if (!feed.author || !feed.myWorks.length) return [];
-  const mine = new Set(feed.myWorks.map(w => w.id));
+  const mine = new Map(feed.myWorks.flatMap(w => [w.id, ...(w.alt || [])].map(id => [id, w.id]))); // any version -> the one shown
   const titleOf = new Map(feed.myWorks.map(w => [w.id, w.title]));
   const since = isoDay(now - 365 * DAY);
-  const ids = feed.myWorks.filter(w => w.cites > 0).map(w => w.id);
+  const ids = feed.myWorks.filter(w => w.cites > 0).flatMap(w => [w.id, ...(w.alt || [])]);
   const found = [];
   for (let i = 0; i < ids.length; i += 50) {
     const r = await oa("/works", {
@@ -140,7 +157,7 @@ async function citations() {
     for (const w of r.results || []) {
       const it = toWork(w);
       delete it.abs;
-      it.cited = (w.referenced_works || []).map(shortId).filter(x => mine.has(x)).map(x => ({ id: x, title: titleOf.get(x) }));
+      it.cited = [...new Set((w.referenced_works || []).map(shortId).filter(x => mine.has(x)).map(x => mine.get(x)))].map(x => ({ id: x, title: titleOf.get(x) }));
       it.self = (w.authorships || []).some(a => a.author && shortId(a.author.id) === feed.author.id);
       found.push(it);
     }
@@ -148,11 +165,16 @@ async function citations() {
   }
   const baseline = !feed.seen.citations;
   const known = knownSet(feed, "citations");
-  const added = mergeItems(feed.citations, found, {
+  const had = new Set(feed.citations.map(c => titleKey(c.title)));
+  let added = mergeItems(feed.citations, found, {
     now, baseline, known,
     update: (old, it) => { old.cites = it.cites; old.cited = it.cited.length ? it.cited : old.cited },
   });
   feed.seen.citations = true;
+  // the article of a preprint that already cited you is not a new citation
+  feed.citations = foldCitations(feed.citations);
+  const shown = new Set(feed.citations.map(c => c.id));
+  added = added.filter(c => shown.has(c.id) && (titleKey(c.title).length < 25 || !had.has(titleKey(c.title))));
   feed.citations = trim(feed.citations, { keepDays: 400, cap: 800, now });
   saveKnown(feed, "citations", known);
   log(`Citations: ${found.length} in the last year, ${added.length} new${baseline ? " (first run, no alerts)" : ""}`);
