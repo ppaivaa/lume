@@ -2,7 +2,10 @@ name: Procurar novidades
 
 on:
   schedule:
-    - cron: "15 7 * * *"   # todos os dias, ~7h15 em Lisboa (8h15 no verão)
+    # O GitHub atrasa muitas vezes estas execuções várias horas. Por isso há uma tentativa
+    # por hora: a primeira que arranca depois das 7h em Lisboa faz a procura do dia, e as
+    # outras terminam logo (ver o passo "Decidir").
+    - cron: "17 0-14 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -11,12 +14,35 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: update
-  cancel-in-progress: false
-
 jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+    steps:
+      - name: Decidir
+        id: d
+        env:
+          EVENT: ${{ github.event_name }}
+          URL: https://raw.githubusercontent.com/${{ github.repository }}/main/data/daily.txt
+        run: |
+          go=true
+          if [ "$EVENT" = schedule ]; then
+            today=$(TZ=Europe/Lisbon date +%F); hour=$(TZ=Europe/Lisbon date +%-H)
+            last=$(curl -sf "$URL" || true)
+            echo "Lisboa: $today, ${hour}h; última procura diária: ${last:-nenhuma}"
+            if [ "$hour" -lt 7 ] || [ "$last" = "$today" ]; then go=false; fi
+          fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
   update:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    # here and not for the whole workflow, so an attempt with nothing to do never
+    # takes the place of a search asked for in the app
+    concurrency:
+      group: update
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -43,6 +69,7 @@ jobs:
           SUBSCRIPTIONS_PRIVATE_KEY: ${{ secrets.SUBSCRIPTIONS_PRIVATE_KEY }}
       - name: Guardar resultados
         run: |
+          if [ "${{ github.event_name }}" = schedule ]; then TZ=Europe/Lisbon date +%F > data/daily.txt; fi
           git config user.name "lume-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
