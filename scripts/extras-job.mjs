@@ -127,14 +127,15 @@ export async function extras(ctx) {
     }
     // Semantic Scholar has the sentences for many papers; ask again when a paper gets a
     // new citation, and every three weeks for sentences that arrive later. Without a key it often
-    // refuses, so it gets two minutes a day and carries on the next day
+    // refuses, so it gets a few minutes a day and carries on the next day
     const due = own.filter(w => w.doi && w.cited_by_count > 0).filter(w => { const a = C.asked[shortId(w.id)]; return !a || a.n !== w.cited_by_count || a.at < isoDay(now - 21 * DAY) }).sort((a, b) => (C.asked[shortId(a.id)] ? 1 : 0) - (C.asked[shortId(b.id)] ? 1 : 0));
-    const until = Date.now() + 120e3;
+    // with a key about half of the requests still get a 429 at first, and the next one usually works
+    const KEY = process.env.SEMANTIC_SCHOLAR_KEY || "", until = Date.now() + (KEY ? 240e3 : 120e3);
     let asked = 0, got = 0, pause = 1500;
     for (const w of due) {
       if (Date.now() > until) break;
       try {
-        const j = await grab(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(ownDoi(w))}/citations?fields=contexts,title,externalIds&limit=500`, { wait: 4000, headers: process.env.SEMANTIC_SCHOLAR_KEY ? { "x-api-key": process.env.SEMANTIC_SCHOLAR_KEY } : {} });
+        const j = await grab(`https://api.semanticscholar.org/graph/v1/paper/DOI:${encodeURIComponent(ownDoi(w))}/citations?fields=contexts,title,externalIds&limit=500`, { tries: KEY ? 4 : 3, wait: KEY ? 2000 : 4000, headers: KEY ? { "x-api-key": KEY } : {} });
         for (const c of j.data || []) {
           const s = tidy(c.contexts), p = c.citingPaper || {}; if (!s.length) continue;
           put(shortId(w.id), { doi: String((p.externalIds || {}).DOI || "").toLowerCase(), title: p.title || "", s, src: "s2" }); got++;
@@ -143,7 +144,7 @@ export async function extras(ctx) {
         asked++; pause = 1500;
       } catch (e) {
         if (e.status === 404) C.asked[shortId(w.id)] = { n: w.cited_by_count, at: today };
-        else if (e.status === 429) pause = Math.min(pause * 2, 60000); // still refusing: slow down
+        else if (e.status === 429) pause = Math.min(pause * 2, KEY ? 8000 : 60000); // still refusing: slow down
         else log(`  Semantic Scholar, ${ownDoi(w)}: ${e.message}`);
       }
       await sleep(pause);
@@ -151,7 +152,7 @@ export async function extras(ctx) {
     for (const k of Object.keys(C.tried)) if (C.tried[k] < isoDay(now - 400 * DAY)) delete C.tried[k];
     for (const k of Object.keys(C.by)) if (notMine.has(k)) delete C.by[k];
     write("contexts.json", JSON.stringify(C) + "\n");
-    log(`Sentences: Semantic Scholar ${process.env.SEMANTIC_SCHOLAR_KEY ? "(with key) " : ""}${got} from ${asked} of your papers (${due.length} due); Europe PMC ${sent} from ${open} open papers (${seen} of ${todo.length} looked up); ${Object.values(C.by).flat().length} kept`);
+    log(`Sentences: Semantic Scholar ${KEY ? "(with key) " : ""}${got} from ${asked} of your papers (${due.length} due); Europe PMC ${sent} from ${open} open papers (${seen} of ${todo.length} looked up); ${Object.values(C.by).flat().length} kept`);
   }
 
   return msgs;
