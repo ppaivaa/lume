@@ -324,6 +324,12 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
   .sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
 }
 .grab{width:36px;height:5px;border-radius:3px;background:var(--fill);margin:0 auto 8px}
+/* the bar and the header drag the window down to close it; the rest of the window scrolls */
+.grab{position:relative;touch-action:none}
+.grab::after{content:"";position:absolute;left:-45vw;right:-45vw;top:-10px;bottom:-12px}
+.sheet{overflow-x:hidden}
+.sheet-head{touch-action:none}
+@media (min-width:700px){ .grab{visibility:hidden} .sheet-head{touch-action:auto} }
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
 .sheet-head h3{font:700 22px var(--display);letter-spacing:-.02em;margin:0}
 
@@ -1322,6 +1328,30 @@ addEventListener("touchend",()=>{
   if(done){ sh.style.transform=`translateX(${innerWidth}px)`; setTimeout(()=>{ sh.style.transition="none"; closeSheet(); requestAnimationFrame(()=>{ sh.style.transform=""; sh.style.transition="" }) },220) }
   else { sh.style.transform=""; setTimeout(()=>{ sh.style.transition="" },230) }
 });
+/* drag the bar at the top of a window down to close it (phones, where it comes up from the bottom) */
+const drag={y0:null,x0:0,dy:0,t0:0,on:false};
+addEventListener("touchstart",e=>{
+  const sh=$("#sheet"); if(e.touches.length>1){ dragEnd(false); return }
+  if(!sh.classList.contains("on")||innerWidth>=700||!e.target.closest(".grab,.sheet-head")) return;
+  Object.assign(drag,{y0:e.touches[0].clientY,x0:e.touches[0].clientX,dy:0,t0:Date.now(),on:false});
+},{passive:true});
+addEventListener("touchmove",e=>{
+  if(drag.y0==null) return;
+  const dy=e.touches[0].clientY-drag.y0, dx=e.touches[0].clientX-drag.x0;
+  if(!drag.on){ if(Math.abs(dy)<6&&Math.abs(dx)<6) return; if(dy<=Math.abs(dx)){ drag.y0=null; return } drag.on=true }
+  drag.dy=Math.max(0,dy);
+  const sh=$("#sheet"); sh.style.transition="none"; sh.style.transform=`translateY(${drag.dy}px)`;
+  $("#scrim").style.transition="none"; $("#scrim").style.opacity=String(Math.max(0,1-drag.dy/sh.offsetHeight));
+},{passive:true});
+function dragEnd(ok){
+  if(drag.y0==null) return;
+  const sh=$("#sheet"), on=drag.on, quick=drag.dy>30&&drag.dy/(Date.now()-drag.t0)>.3; drag.y0=null; drag.on=false;
+  if(!on) return;
+  // without the inline styles, the window glides from where the finger left it
+  for(const el of [sh,$("#scrim")]) el.style.transition=el.style.transform=el.style.opacity="";
+  if(ok&&(drag.dy>Math.min(140,sh.offsetHeight*.3)||quick)) closeSheet();
+}
+addEventListener("touchend",()=>dragEnd(true)); addEventListener("touchcancel",()=>dragEnd(false));
 /* pull to refresh: reload the data, clear what was already seen (papers opened during this
    visit leave "To read", "new" marks go) and the notifications and badge on this device */
 const ptr={y0:null,dy:0,busy:false};
