@@ -20,6 +20,7 @@ import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEve
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
 import { tokenAlert } from "./health.mjs";
+import { lowUpload, foldPapers, samePaper, newCiters, followedNote } from "./papers.mjs";
 import { groups, altOf, foldCitations, titleKey, versionOf, applyVersion, olderCitations } from "./versions.mjs";
 
 const PRIVATE = !!process.env.LUME_DATA;
@@ -218,11 +219,12 @@ async function papers() {
   const types = (config.paperTypes && config.paperTypes.length ? config.paperTypes : ["article", "preprint", "review"]).join("|");
   const per = Math.max(5, Math.min(100, config.perTopic || 25));
   const own = feed.author && feed.author.id;
-  const topics = topicList();
+  const topics = topicList(), followed = [];
   for (const f of config.follow || []) {
     const id = String(f.id || "").split("/").pop();
     if (/^A\d+$/.test(id)) topics.push({ key: "a:" + id, label: f.name || id, filter: `authorships.author.id:${id}`, follow: true });
     if (/^I\d+$/.test(id)) topics.push({ key: "i:" + id, label: f.name || id, filter: `authorships.institutions.lineage:${id}`, follow: true });
+    if (/^W\d+$/.test(id)) followed.push({ id, label: f.name || id });
   }
   // new papers that cite the same literature as you: often the closest to your work.
   // Software and textbook references that everyone cites are left out.
@@ -248,7 +250,9 @@ async function papers() {
         // the same paper under another id (preprint server copies, duplicates)
         .filter(it => !feed.papers.some(p => p.id !== it.id && ((it.doi && p.doi === it.doi) || normTitle(p.title) === normTitle(it.title))))
         // papers that only share references with you must also be about the same things
-        .filter(it => !t.related || it.score == null || it.score >= (config.relatedMin || 45));
+        .filter(it => !t.related || it.score == null || it.score >= (config.relatedMin || 45))
+        // unreviewed uploads far from your work, and the same upload under two ids
+        .filter((it, i, L) => !lowUpload(it) && L.findIndex(x => samePaper(x, it)) === i);
       added.push(...mergeItems(feed.papers, hits, {
         now, baseline: !seen.has(t.key), known,
         update: (old, it) => {
@@ -261,18 +265,55 @@ async function papers() {
     });
     await sleep(200);
   }
+  await followedPapers(followed, known);
   feed.seen.topics = [...new Set([...feed.seen.topics, ...topics.map(t => t.key)])];
   rescore();
   feed.topics = [...new Set(topics.filter(t => !t.follow).map(t => t.label))];
-  feed.following = topics.filter(t => t.follow).map(t => t.label);
+  feed.following = [...topics.filter(t => t.follow), ...followed].map(t => t.label);
   // topics removed in Settings: drop their label, and the papers that only they found
-  const live = new Set(topics.map(t => t.label));
+  const live = new Set([...topics, ...followed].map(t => t.label));
   for (const p of feed.papers) p.topics = (p.topics || []).filter(t => live.has(t));
-  feed.papers = feed.papers.filter(p => p.topics.length);
+  feed.papers = foldPapers(feed.papers.filter(p => p.topics.length && !lowUpload(p)));
   feed.papers = trim(feed.papers, { keepDays: 120, cap: 600, now });
   saveKnown(feed, "papers", known);
-  return added;
+  const kept = new Set(feed.papers.map(p => p.id));
+  return added.filter(p => kept.has(p.id));
 }
+
+// ---- 3a. papers you follow: who started citing them ---------------------------------
+let newFollowed = []; // [{ paper, cited }]
+async function followedPapers(list, known) {
+  const own = feed.author && feed.author.id, had = feed.paperCites || {};
+  feed.paperCites = {};
+  for (const f of list) {
+    if (had[f.id]) feed.paperCites[f.id] = had[f.id];
+    await step(`papers citing "${trimTitle(f.label)}"`, async () => {
+      const filter = `cites:${f.id},from_publication_date:${isoDay(now - 365 * DAY)},to_publication_date:${today}`, now_ = [];
+      for (let page = 1; page <= 5; page++) {
+        const r = await oa("/works", { filter, sort: "publication_date:desc", "per-page": 200, page, select: "id" });
+        now_.push(...(r.results || []));
+        if ((r.results || []).length < 200) break;
+        await sleep(150);
+      }
+      const { ids, fresh } = newCiters(had[f.id], now_), found = [];
+      for (let i = 0; i < fresh.length; i += 50) {
+        const r = await oa("/works", { filter: `openalex:${fresh.slice(i, i + 50).join("|")}`, "per-page": 50, select: SELECT });
+        found.push(...(r.results || []).filter(w => !(w.authorships || []).some(a => own && a.author && shortId(a.author.id) === own)).map(toWork));
+      }
+      for (const it of found) {
+        let p = feed.papers.find(x => samePaper(x, it));
+        if (p && (p.follow || []).includes(f.label)) continue; // another version of one already told
+        if (!p) { p = { ...it, topics: [], found: now }; p.score = SCORE(p); feed.papers.push(p); known.add(p.id) }
+        p.topics = [...new Set([...(p.topics || []), f.label])]; p.follow = [...new Set([...(p.follow || []), f.label])];
+        newFollowed.push({ paper: p, cited: { id: f.id, title: f.label } });
+      }
+      feed.paperCites[f.id] = ids;
+      log(`Papers citing "${trimTitle(f.label)}": ${now_.length} in the last year, ${found.length} new${had[f.id] ? "" : " (first time, no alerts)"}`);
+    });
+    await sleep(200);
+  }
+}
+const trimTitle = s => s.length > 60 ? s.slice(0, 59) + "…" : s;
 
 // ---- 3b. graphical abstracts --------------------------------------------------------
 // The picture each publisher page offers for link previews (og:image), for the papers
@@ -553,13 +594,16 @@ const newPublished = (await step("preprints", preprints)) || [];
 const lang = config.lang || "en";
 const mode = (config.notify && config.notify.mode) || "daily";
 const minScore = (config.notify && config.notify.minScore) || 0;
-const alertPapers = newPapers.filter(p => p.follow || p.score == null || p.score >= minScore);
+// those that cite a paper you follow have their own alert, unless they also cite you
+const told = new Set([...newFollowed.map(x => x.paper.id), ...newCites.map(c => c.id)]);
+newFollowed = newFollowed.filter((x, i, L) => !newCites.some(c => c.id === x.paper.id) && L.findIndex(y => y.paper === x.paper) === i);
+const alertPapers = newPapers.filter(p => !told.has(p.id)).filter(p => p.follow || p.score == null || p.score >= minScore);
 let msgs = [];
 if (mode === "weekly") {
   // collect everything and send one summary on the chosen day; citations can still come at once
   const P = feed.pending, keep = x => ({ id: x.id, title: x.title || x.acronym, venue: x.venue || x.where || "" });
   const citeNow = !config.notify || config.notify.citationsNow !== false;
-  P.papers = [...(P.papers || []), ...alertPapers.map(keep)].slice(-300);
+  P.papers = [...(P.papers || []), ...newFollowed.map(x => keep(x.paper)), ...alertPapers.map(keep)].slice(-300);
   P.events = [...(P.events || []), ...newEvents.map(keep)].slice(-100);
   P.published = [...(P.published || []), ...newPublished.map(keep)];
   if (citeNow) msgs.push(...notifications({ papers: [], citations: newCites, events: [], citeBumps: 0, lang }));
@@ -574,6 +618,7 @@ if (mode === "weekly") {
 } else {
   msgs = notifications({ papers: alertPapers, citations: newCites, events: newEvents, citeBumps: newCites.length ? 0 : (prof && prof.bumps) || 0, lang });
   const pub = publishedNote(newPublished, lang); if (pub) msgs.unshift(pub);
+  const fol = followedNote(newFollowed, lang); if (fol) msgs.push(fol);
 }
 
 // who cites you most, retractions, the month in review, citation sentences, calendar

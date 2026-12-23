@@ -101,6 +101,8 @@ h2.sec>span:first-child{display:flex;align-items:center}
 .searchbox input{flex:1;border:0;background:none;outline:none;font-size:15.5px;color:var(--ink);min-width:0}
 .searchbox button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
 .addbtn{border:0;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.trail .addbtn svg{width:15px;height:15px;display:block}
+.dtabs{overflow-x:auto;scrollbar-width:none}.dtabs button{white-space:nowrap}
 .addbtn.on{background:var(--fill);color:var(--ink3)}
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);z-index:60;width:36px;height:36px;margin-left:-18px;border-radius:18px;background:var(--card);box-shadow:var(--sh1);display:flex;align-items:center;justify-content:center;color:var(--accent);opacity:0;transform:translateY(-50px);pointer-events:none}
@@ -603,7 +605,7 @@ const VISIT=30*6e4;
 let prevVisit=(last=>Date.now()-last<VISIT?LS.get("prevVisit",last):last)(LS.get("lastVisit",0));
 LS.set("prevVisit",prevVisit);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
-let view=(location.hash||"#hoje").slice(1);
+let [view,WANT]=(location.hash||"#hoje").slice(1).split("/");
 const F={quem:"people",libsec:"",secman:false,libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
 const marked=(k,x)=>!!S[k][x.id]||(x.alt||[]).some(id=>S[k][id]); // in any version of the paper
 const isNew=x=>!x.baseline&&!marked("read",x)&&x.found>prevVisit;
@@ -699,7 +701,8 @@ function rescore(){
   for(const p of P) p.score=sc(p);
 }
 const TOREAD=50; // a paper needs this match to be suggested in "To read" on Today
-const topicName=t=>t==="Related to your work"?L(t,"Próximo do teu trabalho"):t;
+const followedPaper=t=>((config&&config.follow)||[]).find(f=>f.name===t&&/^W\d+$/.test(f.id));
+const topicName=t=>t==="Related to your work"?L(t,"Próximo do teu trabalho"):followedPaper(t)?L("Cites ","Cita ")+(t.length>42?t.slice(0,41).trim()+"…":t):t;
 const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
 const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
 const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
@@ -756,7 +759,7 @@ const TI={
   book:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/>',
 };
 const TI_RULES=[[/related to your work/i,"link"],[/plastic|polyurethane|\bpet\b|polyester|recycl|degrad|waste/i,"recycle"],[/polymer|materials?\b/i,"chain"],[/qm\/mm|quantum|dft|electronic|orbital|ab initio|coupled.cluster|density functional/i,"atom"],[/molecular dynamics|simulat|\bmd\b|free energy|sampling/i,"wave"],[/enzym|protein|biocatal|lipase|amylase|esterase|urethanase|petase|kinase/i,"enzyme"],[/machine learning|deep learning|neural|artificial intelligence|\bai\b|\bml\b/i,"net"],[/dna|rna|gene|genom|bioinformatic/i,"dna"],[/catal|reaction|kinetic|mechanis|chemistr|synthes/i,"flask"]];
-function tIcon(t,follow){ const k=follow?null:(TI_RULES.find(([re])=>re.test(t))||[0,"book"])[1]; return `<span class="ti" style="color:${colorOf(t)}">${follow?I.user:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TI[k]}</svg>`}</span>` }
+function tIcon(t,follow){ const k=follow?null:(TI_RULES.find(([re])=>re.test(t))||[0,"book"])[1]; return `<span class="ti" style="color:${colorOf(t)}">${follow?(followedPaper(t)?I.citacoes:I.user):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TI[k]}</svg>`}</span>` }
 const isFollow=t=>(feed.following||[]).includes(t);
 const secIcon=k=>`<span class="si">${I[k]}</span>`;
 const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")],["lista",L("Reading","Leitura")]];
@@ -884,6 +887,8 @@ function topicCounts(){ const on=activeTopics(), m=new Map(); for(const p of pap
 function vArtigos(){
   let P=papers();
   const topics=[...topicCounts().keys()];
+  // an alert about a paper you follow opens on the papers that cite it
+  if(WANT){ const f=followedPaper((((config||{}).follow||[]).find(f=>f.id===WANT)||{}).name); if(f&&topics.includes(f.name)){ F.topic=f.name; F.artigos="todos"; WANT="" } }
   if(F.topic&&!topics.includes(F.topic)) F.topic="";
   if(F.artigos==="porler") P=P.filter(p=>unread(p)||readNow.has(p.id));
   if(F.artigos==="arquivo") P=(feed.papers||[]).filter(p=>S.hidden[p.id]);
@@ -1227,7 +1232,7 @@ function detailHTML(x){
     ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
     ${SCORER&&(k==="paper"||k==="saved")&&SCORER.why?(()=>{const w=SCORER.why({...x,abs:abs}); return w.length?`<div class="why">${L("Close to your work because of","Próximo do teu trabalho por")}: <b>${esc(w.join(" · "))}</b></div>`:""})():""}
     ${k==="paper"||k==="saved"?`<div class="fb"><button class="${liked?"on":""}" data-a="like">${I.up}${L("More like this","Mais assim")}</button><button class="neg ${disliked?"on":""}" data-a="dislike">${I.down}${L("Less like this","Menos assim")}</button></div>`:""}
-    ${(x.follow||[]).length?`<div class="d-box"><small>${L("From someone you follow","De quem segues")}</small>${esc(x.follow.join(", "))}</div>`:""}
+    ${(x.follow||[]).length?`<div class="d-box"><small>${x.follow.every(followedPaper)?L("Cites a paper you follow","Cita um artigo que segues"):L("From someone you follow","De quem segues")}</small>${esc(x.follow.join(", "))}</div>`:""}
     ${citedBox((feed.citations||[]).find(c=>c.id===x.id)||{})}
     <div class="d-actions">${link?`<a class="btn primary ${pdfOf(x)?"":"wide"}" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}${pdfOf(x)?`<a class="btn ${link?"":"wide"}" href="${esc(pdfOf(x))}" target="_blank" rel="noopener" data-a="read">${I.pdf}PDF</a>`:""}
       <button class="btn" data-a="save">${inLib(x.id)?I.libOn+L("In reading list","Na lista"):I.lib+L("Read later","Ler depois")}</button>
@@ -1235,10 +1240,11 @@ function detailHTML(x){
       ${LS.get("zotero",null)?`<button class="btn" data-a="zotero">${I.zotero}Zotero</button>`:""}
       ${x.doi?`<button class="btn ${LS.get("zotero",null)?"":"wide"}" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}
       ${x.type==="preprint"?`<button class="btn wide" data-a="watch">${I.bell}${(config.watch||[]).includes(x.id)?L("Watching for the journal version","À espera da versão publicada"):L("Alert me when it's published","Avisar quando for publicado")}</button>`:""}
+      ${canCite&&k!=="mine"?`<button class="btn wide" data-a="followpaper" aria-pressed="${following(x.id)}">${I.citacoes}${following(x.id)?L("Following: alerts when it's cited","A seguir: avisos quando for citado"):L("Alert me when it's cited","Avisar quando for citado")}</button>`:""}
       ${k==="mine"?`<button class="btn wide" data-a="notmine">${I.close}${L("Not my paper","Não é meu")}</button>`:""}</div>
     ${inLib(x.id)?notesHTML(x.id):""}
-    ${canCite?`<div class="seg" style="margin-top:22px"><button class="${tab==="abs"?"on":""}" data-a="dtab" data-tab="abs">${L("Abstract","Resumo")}</button><button class="${tab==="cites"?"on":""}" data-a="dtab" data-tab="cites">${L("Cited by","Citado por")}${x.cites?` (${fmtN(x.cites)})`:""}</button></div>`:""}
-    ${tab==="cites"&&canCite?citedByHTML(x):abs?`<p class="d-abs">${esc(abs)}${abs.length>=900?"…":""}</p>`:ABS[x.id]&&ABS[x.id].busy?`<p class="d-abs none">${L("Loading the abstract…","A carregar o resumo…")}</p>`:`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`}`;
+    ${canCite?`<div class="seg dtabs" style="margin-top:22px"><button class="${tab==="abs"?"on":""}" data-a="dtab" data-tab="abs">${L("Abstract","Resumo")}</button><button class="${tab==="cites"?"on":""}" data-a="dtab" data-tab="cites">${L("Cited by","Citado por")}${x.cites?` (${fmtN(x.cites)})`:""}</button><button class="${tab==="refs"?"on":""}" data-a="dtab" data-tab="refs">${L("References","Referências")}</button><button class="${tab==="near"?"on":""}" data-a="dtab" data-tab="near">${L("Similar","Parecidos")}</button></div>`:""}
+    ${tab==="cites"&&canCite?citedByHTML(x):(tab==="refs"||tab==="near")&&canCite?nearHTML(x,tab):abs?`<p class="d-abs">${esc(abs)}${abs.length>=900?"…":""}</p>`:ABS[x.id]&&ABS[x.id].busy?`<p class="d-abs none">${L("Loading the abstract…","A carregar o resumo…")}</p>`:`<p class="d-abs none">${L("No abstract available.","Sem resumo disponível.")}</p>`}`;
 }
 const DTAB={}, ABS={}, AUTH={}, PDF={};
 /* free full text: the open-access copy OpenAlex knows about (from Unpaywall's data) */
@@ -1306,12 +1312,12 @@ function authorBox(x){
   const on=following(p.id);
   return `<div class="aubox"><div class="n">${esc(p.name)}<small>${esc(p.inst||"")}</small></div><button class="${on?"on":""}" data-a="followauthor" data-aid="${esc(p.id)}" data-name="${esc(p.name)}">${on?L("Following","A seguir"):L("Follow","Seguir")}</button></div>`;
 }
-async function followAuthor(aid,name){
+async function followAuthor(aid,name,paper){
   if(needToken()) return;
   const cfg={...config}, on=following(aid);
   cfg.follow=on?(cfg.follow||[]).filter(f=>f.id!==aid):[...(cfg.follow||[]),{id:aid,name}];
   const prev=config; config=cfg; refreshDetail(selected||$("#sheet").dataset.id);
-  try{ await putFile("config.json",JSON.stringify(cfg,null,2)+"\n",on?"Unfollow "+name:"Follow "+name); LS.set("config",config); toast(on?L(`No longer following ${name}`,`Deixaste de seguir ${name}`):L(`Following ${name}. Their new papers arrive with the next search.`,`A seguir ${name}. Os artigos novos chegam na próxima procura.`),4000) }
+  try{ await putFile("config.json",JSON.stringify(cfg,null,2)+"\n",on?"Unfollow "+name:"Follow "+name); LS.set("config",config); toast(paper?(on?L("No more alerts about this paper","Sem mais avisos sobre este artigo"):L("You'll get an alert when someone cites it","Vais receber um aviso quando alguém o citar")):on?L(`No longer following ${name}`,`Deixaste de seguir ${name}`):L(`Following ${name}. Their new papers arrive with the next search.`,`A seguir ${name}. Os artigos novos chegam na próxima procura.`),4000) }
   catch(e){ config=prev; refreshDetail(selected||$("#sheet").dataset.id); toast(L("Couldn't save: ","Não foi possível guardar: ")+e.message,5000) }
 }
 async function loadAbs(id){
@@ -1355,6 +1361,7 @@ function act(a,id){
   if(a==="ics") return downloadIcs(x);
   if(a==="zotero") return sendToZotero(x);
   if(a==="watch") return watchPreprint(x);
+  if(a==="followpaper") return followAuthor(x.id,x.title,true);
   if(a==="like"||a==="dislike"||a==="notmine") return feedback(a,x);
   if(a==="copy"){ navigator.clipboard&&navigator.clipboard.writeText(x.doi).then(()=>toast(L("DOI copied","DOI copiado"))); return }
   if(a==="save"&&kindOf(x)==="event"){ S.saved[id]?delete S.saved[id]:S.saved[id]=1; S.read[id]=1; saveS(); toast(S.saved[id]?L("Saved","Guardado"):L("Removed from saved","Removido dos guardados")) }
@@ -1392,7 +1399,7 @@ document.addEventListener("click",e=>{
   if(a==="searchall"){ const q=query; go("lista"); $("#libq").value=q; return libSearch() }
   if(a==="libsearch") return libSearch();
   if(a==="libclear"){ FOUND=[]; libQuery=""; return render() }
-  if(a==="libadd"){ e.stopPropagation(); const w=FOUND.find(y=>y.id===t.dataset.lid); if(w){ toggleLib(w); render() } return }
+  if(a==="libadd"){ e.stopPropagation(); e.preventDefault(); const w=FOUND.find(y=>y.id===t.dataset.lid)||NEARBY.get(t.dataset.lid); if(w){ toggleLib(w); render(); const d=selected||$("#sheet").dataset.id; if(d) refreshDetail(d) } return }
   if(a==="allauth"){ const id=selected||$("#sheet").dataset.id; AUTH[id]={...(AUTH[id]||{}),all:true}; loadAuthors(id); return refreshDetail(id) }
   if(a==="authless"){ const id=selected||$("#sheet").dataset.id; AUTH[id].all=false; return refreshDetail(id) }
   if(a==="author"){ const id=selected||$("#sheet").dataset.id, A=AUTH[id]=AUTH[id]||{}; A.sel=A.sel===t.dataset.name?"":t.dataset.name; refreshDetail(id); if(A.sel) loadAuthors(id); return }
@@ -1409,6 +1416,7 @@ document.addEventListener("click",e=>{
   if(a==="untag"){ const id=selected||$("#sheet").dataset.id, it=libItem(id); if(it){ it.tags=(it.tags||[]).filter(x=>x!==t.dataset.tag); saveLib("Untag a paper"); refreshDetail(id); render() } return }
   if(a==="libtag"){ F.libtag=t.dataset.tag&&F.libtag!==t.dataset.tag?t.dataset.tag:""; return render() }
   if(a==="bibtex") return exportBib();
+  if(a==="nearagain"){ const id=selected||$("#sheet").dataset.id; delete NEAR[id]; return refreshDetail(id) }
   if(a==="dtab"){ const id=selected||$("#sheet").dataset.id; DTAB[id]=t.dataset.tab; return refreshDetail(id) }
   if(a==="gocites"){ F.citacoes="quem"; return go("citacoes") }
   if(a==="foldtopics"){ topicsOpen=!topicsOpen; LS.set("topicsOpen",topicsOpen); return render() }
@@ -1574,6 +1582,35 @@ function citedByHTML(x){
     `<div class="list">${items.map(w=>`<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}"`:`href="https://openalex.org/${esc(w.id)}"`} target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([[w.venue,w.ver?"v"+w.ver:""].filter(Boolean).join(" "),shortDate(w.date)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div>${k==="mine"?quotes(sentences(x.id,w)):""}</div><div class="trail">${w.self?'<span class="pill">auto</span>':""}</div></a>`).join("")}</div>${c.total>items.length?`<p class="hint">${L(`Showing the ${items.length} most recent of ${c.total}.`,`Mostrando as ${items.length} mais recentes de ${c.total}.`)}</p>`:""}`;
   return `<div style="margin-top:14px">${listH}</div>`;
 }
+/* ---------- what a paper cites, and papers similar to it (live from OpenAlex) ---------- */
+const NEAR={}, NEARBY=new Map();
+async function loadNear(id){
+  NEAR[id]={busy:true};
+  const get=async u=>{ const r=await fetch("https://api.openalex.org/works"+u); if(!r.ok) throw new Error("HTTP "+r.status); return r.json() };
+  try{
+    const w=await get(`/${id}?select=referenced_works,related_works`), ids=l=>[...new Set((l||[]).map(x=>x.split("/").pop()))];
+    const R=ids(w.referenced_works), S2=ids(w.related_works), all=[...new Set([...S2,...R])].slice(0,400), got=new Map();
+    const parts=[]; for(let i=0;i<all.length;i+=100) parts.push(all.slice(i,i+100));
+    for(const r of await Promise.all(parts.map(p=>get(`?filter=openalex:${p.join("|")}&per-page=100&select=id,doi,title,type,publication_date,primary_location,authorships,cited_by_count,open_access`))))
+      for(const w of r.results||[]){ const x=lightWork(w); got.set(x.id,x); NEARBY.set(x.id,x) }
+    const list=l=>l.map(i=>got.get(i)).filter(Boolean);
+    NEAR[id]={refs:list(R).sort((a,b)=>b.cites-a.cites),near:list(S2),total:R.length};
+  }catch(e){ NEAR[id]={error:e.message} }
+  refreshDetail(id);
+}
+function lightWork(w){
+  const au=(w.authorships||[]).map(a=>(a.author||{}).display_name).filter(Boolean);
+  return {id:String(w.id).split("/").pop(),title:(w.title||"Untitled").replace(/\s+/g," "),doi:String(w.doi||"").replace(/^https?:\/\/doi\.org\//,""),date:w.publication_date||"",venue:((w.primary_location||{}).source||{}).display_name||"",type:w.type||"",oa:!!(w.open_access||{}).is_oa,authors:au.slice(0,3).join(", ")+(au.length>3?" et al.":""),cites:w.cited_by_count||0};
+}
+function nearHTML(x,tab){
+  const n=NEAR[x.id]; if(!n) loadNear(x.id);
+  const load=t=>`<div class="cl-load" style="margin-top:14px">${t}</div>`;
+  if(!n||n.busy) return load(L("Looking it up…","A procurar…"));
+  if(n.error) return load(L("Couldn't load: ","Não foi possível carregar: ")+esc(n.error)+` <button class="link" data-a="nearagain">${L("Try again","Tentar de novo")}</button>`);
+  const items=n[tab], refs=tab==="refs";
+  if(!items.length) return load(refs?L("OpenAlex has no references for this paper yet.","O OpenAlex ainda não tem as referências deste artigo."):L("OpenAlex has no similar papers for this one yet.","O OpenAlex ainda não tem artigos parecidos com este."));
+  return `<div style="margin-top:14px"><p class="hint" style="margin:0 4px 10px">${refs?L(`${pl(n.total,"reference","references")}, most cited first.`,`${pl(n.total,"referência","referências")}, da mais citada para a menos citada.`):L("On the same subject, according to OpenAlex.","Sobre o mesmo assunto, segundo o OpenAlex.")}</p><div class="list">${items.map(w=>`<a class="row" href="${esc(linkOf(w))}" target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.date.slice(0,4),w.cites?L(pl(w.cites,"citation","citations"),pl(w.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div></div><div class="trail"><button class="addbtn ${inLib(w.id)?"on":""}" data-a="libadd" data-lid="${esc(w.id)}" aria-label="${inLib(w.id)?L("In reading list","Na lista de leitura"):L("Read later","Ler depois")}">${inLib(w.id)?I.check:"+"}</button></div></a>`).join("")}</div></div>`;
+}
 /* ---------- "more like this" / "less like this", and papers wrongly in your profile ---------- */
 async function feedback(a,x){
   if(needToken()) return;
@@ -1678,10 +1715,10 @@ function renderSettings(){
   </div><div class="item"><div class="addrow"><input class="field" id="add-conferenceKeywords" placeholder="${L("Add a keyword…","Adicionar palavra-chave…")}" enterkeyhint="done"><button data-add="conferenceKeywords">${L("Add","Adicionar")}</button></div></div></div>
 
   <div class="grp-label">${L("Following","A seguir")}</div>
-  <div class="grp">${(draft.follow||[]).length?`<div class="item"><div class="tags">${draft.follow.map((f,i)=>`<button class="tag mine" data-unfollow="${i}">${/^I/.test(f.id)?"🏛":"👤"} ${esc(f.name)} <span class="x">×</span></button>`).join("")}</div></div>`:""}
+  <div class="grp">${(draft.follow||[]).length?`<div class="item"><div class="tags">${draft.follow.map((f,i)=>`<button class="tag mine" data-unfollow="${i}">${/^I/.test(f.id)?"🏛":/^W/.test(f.id)?"📄":"👤"} ${esc(f.name.length>60?f.name.slice(0,59).trim()+"…":f.name)} <span class="x">×</span></button>`).join("")}</div></div>`:""}
     <div class="item"><div class="addrow"><input class="field" id="followq" placeholder="${L("Search a person or institution…","Procurar pessoa ou instituição…")}" autocomplete="off" enterkeyhint="search"><button data-a2="followsearch">${followBusy?'<span class="spinner"></span>':L("Search","Procurar")}</button></div>
       ${followRes.length?`<div class="results">${followRes.map((r,i)=>`<button data-follow="${i}">${/^I/.test(r.id)?"🏛":"👤"} <b>${esc(r.name)}</b><small>${esc(r.hint||"")}</small></button>`).join("")}</div>`:""}</div></div>
-  <p class="help">${L("New papers by these people or groups appear in Papers, whatever the topic.","Os artigos novos destas pessoas ou grupos aparecem em Artigos, seja qual for o tema.")}</p>
+  <p class="help">${L("New papers by these people or groups appear in Papers, whatever the topic. To follow a paper, open it and tap Alert me when it's cited.","Os artigos novos destas pessoas ou grupos aparecem em Artigos, seja qual for o tema. Para seguires um artigo, abre-o e toca em Avisar quando for citado.")}</p>
 
   <div class="grp-label">${L("Search","Procura")}</div>
   <div class="grp"><div class="item"><label class="toggle"><span>${L("Papers published in the last","Artigos publicados nos últimos")}</span><span><input class="field" id="daysBack" type="number" min="1" max="60" value="${draft.daysBack||7}" style="width:40px;text-align:right"> ${L("days","dias")}</span></label></div></div>
@@ -1855,7 +1892,7 @@ $("#refreshbtn").setAttribute("aria-label",L("Refresh","Atualizar")); $("#refres
 $("#refreshbtn").addEventListener("click",refreshAll);
 $("#searchbtn").setAttribute("aria-label",L("Search","Procurar"));
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; if(v==="citacoes") F.citacoes="quem"; render() } });
+addEventListener("hashchange",()=>{ const [v,want]=location.hash.slice(1).split("/"); if(v&&(v!==view||want)){ view=v; WANT=want; if(v==="citacoes") F.citacoes="quem"; render() } });
 addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet() });
 addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="libq"){ e.preventDefault(); libSearch() } });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") load(); else if(LS.get("stateDirty",false)) syncState() });

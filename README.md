@@ -56,7 +56,9 @@ Settings, results and devices are in the private repository; the rest is here.
 - **Themes:** Editorial (default: paper colours, Source Serif 4 and IBM Plex Sans, both under the SIL Open Font License, in `fonts/`) or Classic, in Settings → Theme.
 - **PDF and "why this paper":** a PDF button when OpenAlex knows a free copy (Unpaywall data), and the shared words that make a paper close to your work.
 - **Notes, tags and BibTeX:** papers in the reading list can carry a private note (see Privacy) and tags; Reading → Export BibTeX writes the list (or one tag) as a .bib file.
-- **Following:** add people or institutions in Settings; their new papers appear whatever the topic.
+- **Following:** add people or institutions in Settings; their new papers appear whatever the topic. To follow a paper, open it and tap *Alert me when it's cited*: papers that start citing it appear in Papers, with an alert of their own (`scripts/papers.mjs`).
+- **References and similar papers:** beside "Cited by" on any paper, from OpenAlex, with a button to save each one to the reading list.
+- **Uploads:** Zenodo, Figshare and similar repositories take anything, so what they have appears only with a match of 40% or more. The same paper under two records appears once.
 - **Preprints:** your own preprints, and any preprint you mark with *Alert me when it's published*, are checked every day for a journal version.
 - **Notifications:** every day, or one weekly digest on the day you choose (citations can still arrive right away).
 - **Zotero:** with your Zotero user ID and an API key (zotero.org/settings/keys, write access), any paper can be sent to your library, optionally into one collection.
