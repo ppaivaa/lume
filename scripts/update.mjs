@@ -19,7 +19,7 @@ import { makeScorer } from "./score.mjs";
 import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEvents } from "./events.mjs";
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
-import { groups, altOf, foldCitations, titleKey, versionOf, applyVersion } from "./versions.mjs";
+import { groups, altOf, foldCitations, titleKey, versionOf, applyVersion, olderCitations } from "./versions.mjs";
 
 const PRIVATE = !!process.env.LUME_DATA;
 const ROOT = PRIVATE ? path.resolve(process.env.LUME_DATA) : path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -148,23 +148,39 @@ async function citations() {
   const titleOf = new Map(feed.myWorks.map(w => [w.id, w.title]));
   const since = isoDay(now - 365 * DAY);
   const ids = feed.myWorks.filter(w => w.cites > 0).flatMap(w => [w.id, ...(w.alt || [])]);
+  const toCitation = w => {
+    const it = toWork(w);
+    delete it.abs;
+    it.cited = [...new Set((w.referenced_works || []).map(shortId).filter(x => mine.has(x)).map(x => mine.get(x)))].map(x => ({ id: x, title: titleOf.get(x) }));
+    it.self = (w.authorships || []).some(a => a.author && shortId(a.author.id) === feed.author.id);
+    return it;
+  };
   const found = [];
   for (let i = 0; i < ids.length; i += 50) {
     const r = await oa("/works", {
       filter: `cites:${ids.slice(i, i + 50).join("|")},from_publication_date:${since},to_publication_date:${today}`,
       sort: "publication_date:desc", "per-page": 100, select: SELECT + ",referenced_works",
     });
-    for (const w of r.results || []) {
-      const it = toWork(w);
-      delete it.abs;
-      it.cited = [...new Set((w.referenced_works || []).map(shortId).filter(x => mine.has(x)).map(x => mine.get(x)))].map(x => ({ id: x, title: titleOf.get(x) }));
-      it.self = (w.authorships || []).some(a => a.author && shortId(a.author.id) === feed.author.id);
-      found.push(it);
-    }
+    found.push(...(r.results || []).map(toCitation));
     await sleep(200);
   }
   const baseline = !feed.seen.citations;
   const known = knownSet(feed, "citations");
+  // a preprint keeps the date of its first version, so one from over a year ago can start citing
+  // you in a new version. The first search only takes note of those that already do.
+  try {
+    const older = [];
+    for (let i = 0; i < ids.length; i += 50) for (let page = 1; page <= 5; page++) {
+      const r = await oa("/works", { filter: `cites:${ids.slice(i, i + 50).join("|")},type:preprint,to_publication_date:${isoDay(now - 366 * DAY)}`, "per-page": 100, page, select: SELECT + ",referenced_works" });
+      older.push(...(r.results || []).map(toCitation));
+      await sleep(200);
+      if ((r.results || []).length < 100) break;
+    }
+    const fresh = olderCitations(older, { known, first: !feed.seen.olderPreprints });
+    feed.seen.olderPreprints = true;
+    found.push(...fresh);
+    log(`Older preprints that cite you: ${older.length}, ${fresh.length} new`);
+  } catch (e) { errors.push(`older preprints: ${e.message}`); log(`! older preprints: ${e.message}`) }
   const had = new Set(feed.citations.map(c => titleKey(c.title)));
   let added = mergeItems(feed.citations, found, {
     now, baseline, known,

@@ -19,6 +19,12 @@ export function applyVersion(it, m) {
   return true;
 }
 
+// of the older preprints that cite you, those not seen before; the first time all are only noted
+export function olderCitations(list, { known, first }) {
+  if (first) { for (const x of list) known.add(x.id); return [] }
+  return list.filter((x, i) => !known.has(x.id) && list.findIndex(y => y.id === x.id) === i);
+}
+
 // lists of records of the same work, each with the version to show first:
 // the article before the preprint, then the most cited, then the newest
 export function groups(list) {

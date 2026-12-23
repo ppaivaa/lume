@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { record, join, setsOf, tidyLog } from "./state.mjs";
-import { groups, foldCitations, altOf, versionOf, applyVersion } from "./versions.mjs";
+import { groups, foldCitations, altOf, versionOf, applyVersion, olderCitations } from "./versions.mjs";
 
 test("two devices end up the same, whatever the order", () => {
   const phone = {}, mac = {};
@@ -39,4 +39,10 @@ test("a later version of a preprint is dated by itself", () => {
   assert.deepEqual([c.date, c.firstDate, c.title, c.ver], ["2026-12-21", "2026-06-17", "Second title", 2]);
   const d = { id: "W2", title: "T", date: "2026-06-17", doi: "10.1/x/v2" };
   assert.equal(applyVersion(d, { posted: { "date-parts": [[2026]] } }), false); assert.equal(d.date, "2026-06-17"); assert.ok(!d.ver);
+});
+
+test("an older preprint that starts citing you is new, those that already did are not", () => {
+  const known = new Set(["W9"]), a = { id: "W1" }, b = { id: "W2" };
+  assert.deepEqual(olderCitations([a], { known, first: true }), []);
+  assert.deepEqual(olderCitations([a, b, b], { known, first: false }), [b]);
 });
