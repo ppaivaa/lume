@@ -19,7 +19,7 @@ import { makeScorer } from "./score.mjs";
 import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEvents } from "./events.mjs";
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
-import { groups, altOf, foldCitations, titleKey } from "./versions.mjs";
+import { groups, altOf, foldCitations, titleKey, versionOf, applyVersion } from "./versions.mjs";
 
 const PRIVATE = !!process.env.LUME_DATA;
 const ROOT = PRIVATE ? path.resolve(process.env.LUME_DATA) : path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -171,6 +171,12 @@ async function citations() {
     update: (old, it) => { old.cites = it.cites; old.cited = it.cited.length ? it.cited : old.cited },
   });
   feed.seen.citations = true;
+  // a later version of a preprint: its own date and title, before any alert goes out
+  for (const c of feed.citations.filter(c => versionOf(c.doi) > 1 && !c.ver).slice(0, 25)) {
+    try { const j = await get(`https://api.crossref.org/works/${encodeURIComponent(c.doi)}`); if (applyVersion(c, j.message)) log(`Version ${c.ver} of a citing preprint: ${c.date}`) }
+    catch (e) { log(`  no version date for ${c.doi}: ${e.message}`) }
+    await sleep(300);
+  }
   // the article of a preprint that already cited you is not a new citation
   feed.citations = foldCitations(feed.citations);
   const shown = new Set(feed.citations.map(c => c.id));

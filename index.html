@@ -768,7 +768,7 @@ function row(x){
   return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}">
     <span class="lead-dot" style="background:${unread(x)?c:"transparent"}"></span>
     <div class="body">
-      <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0])):""}<span class="src">${esc([x.venue,shortDate(x.date)].filter(Boolean).join(" · "))}</span>${retPill(x.id)}${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
+      <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0])):""}<span class="src">${esc([[x.venue,x.ver?"v"+x.ver:""].filter(Boolean).join(" "),shortDate(x.date)].filter(Boolean).join(" · "))}</span>${retPill(x.id)}${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
       <div class="t">${esc(x.title)}</div>
       <div class="a">${esc(x.authors||"")}</div>${note}${(()=>{const it=view==="lista"&&libItem(x.id); return it&&((it.tags||[]).length||it.note)?`<div class="ltags">${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}${it.note?`<span style="border:0;color:var(--ink3)">✎ ${L("note","nota")}</span>`:""}</div>`:""})()}
     </div>
@@ -1199,7 +1199,7 @@ function detailHTML(x){
   return `${x.img?`<figure class="d-img"><img src="${esc(x.img)}" alt="${L("Graphical abstract","Graphical abstract")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>`:""}<div class="d-kicker">${tags}</div>
     <h2 class="d-title">${esc(x.title)}</h2>
     <div class="d-auth">${authorsHTML(x)}</div>${authorBox(x)}
-    <div class="d-venue">${esc([x.venue,fmtDate(x.date),x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
+    <div class="d-venue">${esc([x.venue,x.ver?L("version ","versão ")+x.ver:"",fmtDate(x.date),x.firstDate?L("first version ","primeira versão ")+fmtDate(x.firstDate):"",x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
     ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
     ${SCORER&&(k==="paper"||k==="saved")&&SCORER.why?(()=>{const w=SCORER.why({...x,abs:abs}); return w.length?`<div class="why">${L("Close to your work because of","Próximo do teu trabalho por")}: <b>${esc(w.join(" · "))}</b></div>`:""})():""}
     ${k==="paper"||k==="saved"?`<div class="fb"><button class="${liked?"on":""}" data-a="like">${I.up}${L("More like this","Mais assim")}</button><button class="neg ${disliked?"on":""}" data-a="dislike">${I.down}${L("Less like this","Menos assim")}</button></div>`:""}
@@ -1535,6 +1535,9 @@ async function loadCiting(id){
     CITING[id]={list:(r.results||[]).map(w=>({id:String(w.id).split("/").pop(),doi:String(w.doi||"").replace(/^https?:\/\/doi\.org\//,""),title:w.title||"Untitled",date:w.publication_date||"",venue:((w.primary_location||{}).source||{}).display_name||"",
       authors:(w.authorships||[]).slice(0,3).map(a=>(a.author||{}).display_name).filter(Boolean).join(", ")+((w.authorships||[]).length>3?" et al.":""),
       self:(w.authorships||[]).some(a=>a.author&&String(a.author.id).endsWith("/"+(feed.author||{}).id))})),total:(r.meta||{}).count||0};
+    // the version of a preprint that cites you, when the daily job found its own date and title
+    const V=new Map((feed.citations||[]).filter(c=>c.ver).map(c=>[c.id,c]));
+    CITING[id].list=CITING[id].list.map(w=>V.has(w.id)?{...w,date:V.get(w.id).date,title:V.get(w.id).title,ver:V.get(w.id).ver}:w).sort((a,b)=>b.date.localeCompare(a.date));
   }catch(e){ CITING[id]={error:e.message,list:[]} }
   refreshDetail(id);
 }
@@ -1543,7 +1546,7 @@ function citedByHTML(x){
   const c=CITING[x.id]; if(!c) loadCiting(x.id);
   const items=c&&c.list||[];
   const listH=!c||c.busy?`<div class="cl-load">${L("Looking up who cited it…","A procurar quem o citou…")}</div>`:c.error?`<div class="cl-load">${L("Couldn't load: ","Não foi possível carregar: ")}${esc(c.error)}</div>`:!items.length?`<div class="cl-load">${L("No citations found yet.","Ainda sem citações encontradas.")}</div>`:
-    `<div class="list">${items.map(w=>`<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}"`:`href="https://openalex.org/${esc(w.id)}"`} target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([w.venue,shortDate(w.date)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div>${k==="mine"?quotes(sentences(x.id,w)):""}</div><div class="trail">${w.self?'<span class="pill">auto</span>':""}</div></a>`).join("")}</div>${c.total>items.length?`<p class="hint">${L(`Showing the ${items.length} most recent of ${c.total}.`,`Mostrando as ${items.length} mais recentes de ${c.total}.`)}</p>`:""}`;
+    `<div class="list">${items.map(w=>`<a class="row" ${w.doi?`href="https://doi.org/${esc(w.doi)}"`:`href="https://openalex.org/${esc(w.id)}"`} target="_blank" rel="noopener"><div class="body"><div class="meta"><span class="src">${esc([[w.venue,w.ver?"v"+w.ver:""].filter(Boolean).join(" "),shortDate(w.date)].filter(Boolean).join(" · "))}</span></div><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${esc(w.authors)}</div>${k==="mine"?quotes(sentences(x.id,w)):""}</div><div class="trail">${w.self?'<span class="pill">auto</span>':""}</div></a>`).join("")}</div>${c.total>items.length?`<p class="hint">${L(`Showing the ${items.length} most recent of ${c.total}.`,`Mostrando as ${items.length} mais recentes de ${c.total}.`)}</p>`:""}`;
   return `<div style="margin-top:14px">${listH}</div>`;
 }
 /* ---------- "more like this" / "less like this", and papers wrongly in your profile ---------- */

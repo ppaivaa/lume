@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { record, join, setsOf, tidyLog } from "./state.mjs";
-import { groups, foldCitations, altOf } from "./versions.mjs";
+import { groups, foldCitations, altOf, versionOf, applyVersion } from "./versions.mjs";
 
 test("two devices end up the same, whatever the order", () => {
   const phone = {}, mac = {};
@@ -30,4 +30,13 @@ test("versions of a work are one entry", () => {
   // the next day the preprint is found again: same result
   assert.deepEqual(foldCitations([...f, L[0]])[0].alt, ["W1"]);
   assert.deepEqual(altOf(groups([{ id: "X", title: T, cites: 1 }, { id: "Y", title: T, cites: 9 }])[0]), ["X"]);
+});
+
+test("a later version of a preprint is dated by itself", () => {
+  assert.deepEqual(["10.26434/chemrxiv.15004871/v2", "10.20944/preprints202401.0001.v3", "10.26434/chemrxiv-2024-abcde-v2", "10.1021/acs.jctc.6c00001", "10.1101/2026.01.01.123456", ""].map(versionOf), [2, 3, 2, 0, 0, 0]);
+  const c = { id: "W1", title: "First title", date: "2026-06-17", doi: "10.26434/chemrxiv.15004871/v2" };
+  assert.equal(applyVersion(c, { posted: { "date-parts": [[2026, 12, 21]] }, title: ["Second  title"] }), true);
+  assert.deepEqual([c.date, c.firstDate, c.title, c.ver], ["2026-12-21", "2026-06-17", "Second title", 2]);
+  const d = { id: "W2", title: "T", date: "2026-06-17", doi: "10.1/x/v2" };
+  assert.equal(applyVersion(d, { posted: { "date-parts": [[2026]] } }), false); assert.equal(d.date, "2026-06-17"); assert.ok(!d.ver);
 });

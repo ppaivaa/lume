@@ -5,6 +5,20 @@ const isPre = x => x.type === "preprint" || /rxiv|preprint|research square|ssrn/
 // short titles ("Editorial", "Introduction") say too little to be sure
 const sameKey = x => { const k = titleKey(x.title); return k.length >= 25 ? k : "" };
 
+// Preprint servers such as ChemRxiv give each version its own DOI (".../v2"). OpenAlex keeps the
+// date and title of the first one, but a later version may be the one that cites you.
+export const versionOf = doi => +((String(doi || "").match(/[./-]v(\d{1,2})$/i) || [])[1] || 0);
+// it: a citation; m: what Crossref says about its DOI
+export function applyVersion(it, m) {
+  const p = (((m && (m.posted || m.issued)) || {})["date-parts"] || [])[0] || [];
+  if (p.length < 3 || p.some(n => !Number.isInteger(n))) return false;
+  const date = p.map((n, i) => String(n).padStart(i ? 2 : 4, "0")).join("-"), title = String((m.title || [])[0] || "").replace(/\s+/g, " ").trim();
+  if (it.date && it.date !== date) it.firstDate = it.date;
+  it.date = date; it.ver = versionOf(it.doi);
+  if (title) it.title = title;
+  return true;
+}
+
 // lists of records of the same work, each with the version to show first:
 // the article before the preprint, then the most cited, then the newest
 export function groups(list) {
