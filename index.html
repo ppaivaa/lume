@@ -659,10 +659,10 @@ async function load(){
   if(f.d&&!locked) morningSearch();
 }
 /* GitHub often starts the daily search hours late. So the first time the app opens after
-   07:00 and there was no search yet today, it asks for one. */
+   07:00 and there was no search yet today (they start at 05:00), it asks for one. */
 async function morningSearch(){
-  const n=new Date(), day=n.toDateString(), seven=new Date(n.getFullYear(),n.getMonth(),n.getDate(),7).getTime();
-  if(!token()||!repo()||searching||n.getTime()<seven||Date.parse(feed.updated||0)>=seven||LS.get("askedOn","")===day) return;
+  const n=new Date(), day=n.toDateString(), seven=new Date(n.getFullYear(),n.getMonth(),n.getDate(),7).getTime(), five=seven-2*36e5;
+  if(!token()||!repo()||searching||n.getTime()<seven||Date.parse(feed.updated||0)>=five||LS.get("askedOn","")===day) return;
   LS.set("askedOn",day);
   try{
     const run=(await gh(`/repos/${repo()}/actions/workflows/update.yml/runs?per_page=1`)).workflow_runs[0];

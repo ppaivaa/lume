@@ -63,7 +63,7 @@ The first check only records what already exists, so you are not flooded with al
 - **How they cite you:** the sentence in which a paper cites yours, from Semantic Scholar and, for open-access papers, from the full text in Europe PMC. Not every paper has one, and both sources are slow, so they fill in over several days. Semantic Scholar often refuses requests without a key; a free one (semanticscholar.org/product/api), saved as the secret `SEMANTIC_SCHOLAR_KEY`, is optional.
 - **Versions:** a preprint and its article, or two editions of a journal, are one paper: in your papers, among those who cite you and in the counts.
 - **Calendar:** Events → Subscribe adds `data/lume.ics` to any calendar app, with conferences and submission deadlines that update by themselves.
-- The job runs every morning, soon after 07:00 Lisbon time (GitHub often starts scheduled jobs hours late, so there is an attempt every hour and the first one after 07:00 does the search), whenever you change the settings, the first time you open the app after 07:00 if there was no search yet that day, and when you tap **Check for news now**.
+- The job runs every morning, from 05:00 Lisbon time (GitHub often starts scheduled jobs hours late, so there is an attempt every hour and the first one after 05:00 does the search), whenever you change the settings, the first time you open the app after 07:00 if there was no search yet that day, and when you tap **Check for news now**.
 
 ## Privacy
 

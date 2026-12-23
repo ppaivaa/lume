@@ -3,7 +3,7 @@ name: Procurar novidades
 on:
   schedule:
     # O GitHub atrasa muitas vezes estas execuções várias horas. Por isso há uma tentativa
-    # por hora: a primeira que arranca depois das 7h em Lisboa faz a procura do dia, e as
+    # por hora: a primeira que arranca depois das 5h em Lisboa faz a procura do dia, e as
     # outras terminam logo (ver o passo "Decidir").
     - cron: "17 0-14 * * *"
   workflow_dispatch:
@@ -37,7 +37,7 @@ jobs:
             today=$(TZ=Europe/Lisbon date +%F); hour=$(TZ=Europe/Lisbon date +%-H)
             last=$(curl -sf "$URL" || true)
             echo "Lisboa: $today, ${hour}h; última procura diária: ${last:-nenhuma}"
-            if [ "$hour" -lt 7 ] || [ "$last" = "$today" ]; then go=false; fi
+            if [ "$hour" -lt 5 ] || [ "$last" = "$today" ]; then go=false; fi
           fi
           echo "go=$go" | tee -a "$GITHUB_OUTPUT"
   update:

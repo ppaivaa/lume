@@ -5,8 +5,8 @@ name: Procurar novidades
 on:
   schedule:
     # GitHub often starts these hours late: there is an attempt every hour, and the first one
-    # after 07:00 in Lisbon does the search of the day (see "decide")
-    - cron: "17 5-14 * * *"
+    # after 05:00 in Lisbon does the search of the day (see "decide")
+    - cron: "17 3-14 * * *"
   workflow_dispatch:
     inputs:
       full:
@@ -37,7 +37,7 @@ jobs:
           if [ "$EVENT" = schedule ]; then
             today=$(TZ=Europe/Lisbon date +%F); hour=$(TZ=Europe/Lisbon date +%-H)
             last=$(gh api "repos/$GITHUB_REPOSITORY/contents/data/daily.txt" -H "Accept: application/vnd.github.raw+json" 2>/dev/null || true)
-            if [ "$hour" -lt 7 ] || [ "$last" = "$today" ]; then go=false; fi
+            if [ "$hour" -lt 5 ] || [ "$last" = "$today" ]; then go=false; fi
           fi
           echo "go=$go" | tee -a "$GITHUB_OUTPUT"
   update:
