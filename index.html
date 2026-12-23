@@ -108,6 +108,8 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 #ptr.ready svg{transform:rotate(180deg)}
 #ptr.busy svg{animation:spin .8s linear infinite}
 /* pulling down needs a touch screen: with a mouse or trackpad there is a button instead */
+[data-theme] .fresh .row:not(.sel):not(.cur){background:color-mix(in srgb,var(--card) 90%,var(--accent) 10%)}
+[data-theme=editorial] .fresh .row{padding-left:14px;padding-right:12px}
 #refreshbtn{display:none}
 #refreshbtn.busy svg{animation:spin .8s linear infinite}
 @media (hover:hover) and (pointer:fine){#refreshbtn{display:flex}#ptr{display:none}}
@@ -591,7 +593,11 @@ function toggleLib(x){
   saveLib(inLib(x.id)?"Add to reading list":"Remove from reading list");
   return inLib(x.id);
 }
-let prevVisit=LS.get("lastVisit",0);
+/* what counts as new: found since the visit before this one. A reload soon after (tapping an
+   alert does one) is still the same visit, so the marks stay. */
+const VISIT=30*6e4;
+let prevVisit=(last=>Date.now()-last<VISIT?LS.get("prevVisit",last):last)(LS.get("lastVisit",0));
+LS.set("prevVisit",prevVisit);
 let feed=LS.get("feed",{}), config=LS.get("config",null), selected=null;
 let view=(location.hash||"#hoje").slice(1);
 const F={quem:"people",libsec:"",secman:false,libtag:"",lista:"porler",artigos:"porler",topic:"",citacoes:"quem",eventos:"proximos",sort:LS.get("sort","relevance")};
@@ -694,6 +700,9 @@ const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
 const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
 const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
 const cites=()=>(feed.citations||[]).filter(c=>!marked("hidden",c)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+/* citations are listed by date of publication, and a new one can be months old: those you have not
+   opened yet come first, for two weeks at most */
+const freshCites=()=>cites().filter(c=>!c.self&&!c.baseline&&(!marked("read",c)||readNow.has(c.id))&&c.found>Date.now()-14*864e5).sort((a,b)=>b.found-a.found);
 const events=()=>(feed.events||[]).filter(e=>!S.hidden[e.id]&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
 const byId=id=>[...(feed.papers||[]),...(feed.citations||[]),...(feed.events||[]),...LIB,...FOUND,...(feed.myWorks||[])].find(x=>x.id===id);
 let FOUND=[]; // search results
@@ -833,7 +842,7 @@ function vHoje(){
   const toRead=papers().filter(p=>unread(p)&&(p.score==null||p.score>=TOREAD||(p.follow||[]).length)).sort((a,b)=>(b.score??0)-(a.score??0)).slice(0,5);
   o+=`<h2 class="sec"><span>${secIcon("artigos")}${L("To read","Para ler")}${toRead.length?`<span class="sec-n">${toRead.length}</span>`:""}</span><button data-go="artigos">${L("See all","Ver todos")}</button></h2>`;
   o+=toRead.length?list(toRead)+`<p class="hint">${L("Picked by how close each paper is to your own work. Use 👍 and 👎 on a paper to teach Lume what you like.","Escolhidos pela proximidade ao teu trabalho. Usa 👍 e 👎 num artigo para ensinares a Lume do que gostas.")}</p>`:`<p class="hint">${L("Nothing close to your work among this week's unread papers.","Nada próximo do teu trabalho entre os artigos por ler desta semana.")}</p>`;
-  const lc=cites().filter(c=>!c.self).slice(0,3);
+  const lc=[...new Set([...freshCites(),...cites().filter(c=>!c.self)])].slice(0,3);
   if(lc.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("Cited you","Citaram-te")}</span><button data-go="citacoes">${L("See all","Ver todas")}</button></h2>`+list(lc);
   const pub=(feed.watch||[]).filter(w=>w.done&&daysTo(w.done)>=-30);
   if(pub.length) o+=`<h2 class="sec"><span>${secIcon("check")}${L("Preprints now published","Preprints já publicados")}</span></h2><div class="list">${pub.map(w=>`<a class="row pubbox" ${w.doi?`href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener"`:""}><span class="ic">${I.check}</span><div class="body"><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${L("Published in","Publicado em")} ${esc(w.venue||"")}${w.mine?"":` · ${L("watched","seguido")}`}</div></div></a>`).join("")}</div>`;
@@ -866,6 +875,9 @@ function vCitacoes(){
   const A=feed.author;
   let o=titleBlock(A?A.name:L("Your profile","O teu perfil"),L("Citations","Citações"));
   if(!A) return o+empty(I.citacoes,L("Connect your ORCID","Liga o teu ORCID"),L("See who cites your work and get an alert for every new citation.","Vês quem cita os teus trabalhos e recebes um aviso a cada citação nova."),`<button class="btn primary" data-a="settings">${L("Connect ORCID","Ligar ORCID")}</button>`);
+  // first of all, so an alert opens right on them
+  const N=F.citacoes==="quem"?freshCites():[];
+  if(N.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("New, unopened","Novas, por abrir")}<span class="sec-n">${N.length}</span></span></h2><div class="fresh">${list(N)}</div><div style="height:26px"></div>`;
   o+=metrics(A);
   const yrs=(A.byYear||[]).slice(-10), max=Math.max(1,...yrs.map(y=>y.cites)), cy=new Date().getFullYear();
   if(yrs.length) o+=`<div class="chartcard"><div class="k">${L("Citations per year","Citações por ano")}</div><div class="bars">${yrs.map(y=>`<div class="${y.year===cy?"cur":""}" style="height:${Math.max(3,y.cites/max*100)}%"><b>${y.cites||""}</b><span>${String(y.year).slice(2)}</span></div>`).join("")}</div></div>`;
@@ -876,8 +888,8 @@ function vCitacoes(){
     if(!W.length) return o+empty(I.artigos,L("No works","Sem trabalhos"),L("No works of yours were found in OpenAlex.","Não encontrei trabalhos teus no OpenAlex."));
     return o+retractions(true)+`<p class="hint" style="margin:0 4px 10px">${L("Tap a paper to see who cited it.","Toca num artigo para veres quem o citou.")}</p><div class="list">${W.filter(w=>!fbList("notMine").includes(w.id)).slice(0,150).map(w=>{const d=w.prev==null?0:w.cites-w.prev;return `<div class="row mine ${selected===w.id?"sel":""}" data-id="${esc(w.id)}"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.year].filter(Boolean).join(" · "))}</span>${retPill(w.id)}</div><div class="t" style="font-size:15px">${esc(w.title)}</div>${w.authors?`<div class="a">${esc(w.authors)}</div>`:""}</div><div class="trail"><span class="pill accent">${fmtN(w.cites)}</span>${d>0?`<span class="pill green">+${d}</span>`:""}</div></div>`}).join("")}</div>`;
   }
-  const C=cites();
-  return o+(C.length?list(C.slice(0,200)):empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+statusLine();
+  const C=cites().filter(c=>!N.includes(c));
+  return o+(C.length?list(C.slice(0,200)):N.length?"":empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+statusLine();
 }
 function vEventos(){
   let E=events();
@@ -1469,7 +1481,7 @@ addEventListener("touchend",()=>{
 async function refreshAll(){
   if(ptr.busy) return;
   const el=$("#ptr"), btn=$("#refreshbtn"); ptr.busy=true; btn.classList.add("busy"); el.classList.add("busy"); el.style.opacity=1; el.style.transform="translateY(14px)";
-  readNow.clear(); prevVisit=Date.now();
+  readNow.clear(); prevVisit=Date.now(); LS.set("prevVisit",prevVisit);
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) (await reg.getNotifications()).forEach(n=>n.close()) }catch(_){}
   await load();
   // the daily search runs once a day; a pull also starts one if the last is over an hour old
@@ -1813,7 +1825,7 @@ $("#refreshbtn").setAttribute("aria-label",L("Refresh","Atualizar")); $("#refres
 $("#refreshbtn").addEventListener("click",refreshAll);
 $("#searchbtn").setAttribute("aria-label",L("Search","Procurar"));
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; render() } });
+addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; if(v==="citacoes") F.citacoes="quem"; render() } });
 addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet() });
 addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="libq"){ e.preventDefault(); libSearch() } });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") load(); else if(LS.get("stateDirty",false)) syncState() });
