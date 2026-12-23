@@ -329,6 +329,7 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--bg);border-radius:14px 14px 0 0;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
   transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.9,.25,1);padding:8px 18px calc(28px + var(--safe-b))}
+@media (hover:hover) and (pointer:fine){ html.locked{overflow:hidden} }
 .sheet.card-bg{background:var(--card)}
 .sheet.on{transform:none}
 @media (min-width:700px){
@@ -1338,7 +1339,7 @@ function openDetail(id){
   const sh=$("#sheet"); sh.className="sheet card-bg"; sh.dataset.mode="detail"; sh.dataset.id=id;
   sheetDetail(id); openSheet(); render();
 }
-function openSheet(){ $("#scrim").classList.add("on"); requestAnimationFrame(()=>$("#sheet").classList.add("on")) }
+function openSheet(){ lockPage(true); $("#scrim").classList.add("on"); requestAnimationFrame(()=>$("#sheet").classList.add("on")) }
 /* closing Settings with changes saves them, so a switch flipped there is never lost */
 function closeSheet(){
   const sh=$("#sheet");
@@ -1352,7 +1353,7 @@ function closeSheet(){
   }
   closeSheet0();
 }
-function closeSheet0(){ $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); if(!wide()){ selected=null; render() } }
+function closeSheet0(){ lockPage(false); $("#scrim").classList.remove("on"); $("#sheet").classList.remove("on"); if(!wide()){ selected=null; render() } }
 
 /* ---------- actions ---------- */
 function act(a,id){
@@ -1468,24 +1469,52 @@ addEventListener("touchend",()=>{
   if(done){ sh.style.transform=`translateX(${innerWidth}px)`; setTimeout(()=>{ sh.style.transition="none"; closeSheet(); requestAnimationFrame(()=>{ sh.style.transform=""; sh.style.transition="" }) },220) }
   else { sh.style.transform=""; setTimeout(()=>{ sh.style.transition="" },230) }
 });
-/* drag the bar at the top of a window down to close it (phones, where it comes up from the bottom) */
-const drag={y0:null,x0:0,dy:0,t0:0,on:false};
+/* While a window is open, the page behind it stays still: iOS would scroll it whenever the window
+   itself has nothing left to scroll. On phones, where the window comes up from the bottom, pulling
+   it down closes it: from the bar at the top at any time, from anywhere else when it is at its top.
+   The listener that can stop a touch exists only while a window is open. */
+const drag={y0:null,x0:0,dy:0,t0:0,on:false,bar:false};
 addEventListener("touchstart",e=>{
   const sh=$("#sheet"); if(e.touches.length>1){ dragEnd(false); return }
-  if(!sh.classList.contains("on")||innerWidth>=700||!e.target.closest(".grab,.sheet-head")) return;
-  Object.assign(drag,{y0:e.touches[0].clientY,x0:e.touches[0].clientX,dy:0,t0:Date.now(),on:false});
+  if(!sh.classList.contains("on")) return;
+  const bar=!!e.target.closest(".grab,.sheet-head"), sel=getSelection();
+  const can=innerWidth<700&&(bar||(sh.contains(e.target)&&sh.scrollTop<=0&&!e.target.closest("textarea,input,select")&&(!sel||sel.isCollapsed)));
+  Object.assign(drag,{y0:can?e.touches[0].clientY:null,x0:e.touches[0].clientX,dy:0,t0:Date.now(),on:false,bar});
+  Object.assign(hold,{x:e.touches[0].clientX,y:e.touches[0].clientY});
+  // the abstract may arrive and redraw the window during the touch: what was touched is then no
+  // longer on the page and its moves only reach itself
+  const el=e.target, alone=f=>m=>{ if(!el.isConnected) f(m) };
+  el.addEventListener("touchmove",alone(holdPage),{passive:false});
+  el.addEventListener("touchend",alone(()=>dragEnd(true)),{once:true}); el.addEventListener("touchcancel",alone(()=>dragEnd(false)),{once:true});
 },{passive:true});
-addEventListener("touchmove",e=>{
-  if(drag.y0==null) return;
-  const dy=e.touches[0].clientY-drag.y0, dx=e.touches[0].clientX-drag.x0;
-  if(!drag.on){ if(Math.abs(dy)<6&&Math.abs(dx)<6) return; if(dy<=Math.abs(dx)){ drag.y0=null; return } drag.on=true }
-  drag.dy=Math.max(0,dy);
-  const sh=$("#sheet"); sh.style.transition="none"; sh.style.transform=`translateY(${drag.dy}px)`;
-  $("#scrim").style.transition="none"; $("#scrim").style.opacity=String(Math.max(0,1-drag.dy/sh.offsetHeight));
-},{passive:true});
+const hold={x:0,y:0};
+function holdPage(e){
+  if(e.touches.length>1) return;
+  const sh=$("#sheet"), stop=()=>{ if(e.cancelable) e.preventDefault() }, T=e.touches[0];
+  if(drag.y0!=null){
+    const dy=T.clientY-drag.y0, dx=T.clientX-drag.x0;
+    if(!drag.on&&(dy<0||Math.abs(dx)>Math.abs(dy))&&Math.abs(dy)+Math.abs(dx)>=3) drag.y0=null;
+    else {
+      if(dy>0) stop();
+      if(!drag.on){ if(dy<6) return; drag.on=true }
+      drag.dy=Math.max(0,dy);
+      sh.style.transition="none"; sh.style.transform=`translateY(${drag.dy}px)`;
+      $("#scrim").style.transition="none"; $("#scrim").style.opacity=String(Math.max(0,1-drag.dy/sh.offsetHeight));
+      return;
+    }
+  }
+  const dy=T.clientY-hold.y, dx=T.clientX-hold.x;
+  if(e.target.isConnected&&!sh.contains(e.target)) return stop();
+  if(Math.abs(dx)>Math.abs(dy)||e.target.closest("textarea,input,select")) return; // rows that scroll sideways, text fields
+  if(dy>0?sh.scrollTop<=0:sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1) stop();
+}
+function lockPage(on){
+  document.documentElement.classList.toggle("locked",on);
+  removeEventListener("touchmove",holdPage); if(on) addEventListener("touchmove",holdPage,{passive:false});
+}
 function dragEnd(ok){
   if(drag.y0==null) return;
-  const sh=$("#sheet"), on=drag.on, quick=drag.dy>30&&drag.dy/(Date.now()-drag.t0)>.3; drag.y0=null; drag.on=false;
+  const sh=$("#sheet"), on=drag.on, quick=drag.dy>(drag.bar?30:60)&&drag.dy/(Date.now()-drag.t0)>.3; drag.y0=null; drag.on=false;
   if(!on) return;
   // without the inline styles, the window glides from where the finger left it
   for(const el of [sh,$("#scrim")]) el.style.transition=el.style.transform=el.style.opacity="";
