@@ -110,6 +110,10 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 /* pulling down needs a touch screen: with a mouse or trackpad there is a button instead */
 [data-theme] .fresh .row:not(.sel):not(.cur){background:color-mix(in srgb,var(--card) 90%,var(--accent) 10%)}
 [data-theme=editorial] .fresh .row{padding-left:14px;padding-right:12px}
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--card) 90%,var(--accent) 10%);font-size:14px;line-height:1.4;color:var(--ink)}
+.notice>span{flex:1 1 220px}
+.notice>div{display:flex;align-items:center;gap:14px}
+.notice a.addbtn{text-decoration:none}
 #refreshbtn{display:none}
 #refreshbtn.busy svg{animation:spin .8s linear infinite}
 @media (hover:hover) and (pointer:fine){#refreshbtn{display:flex}#ptr{display:none}}
@@ -666,7 +670,7 @@ async function load(){
   LS.set("lastVisit",Date.now());
   render();
   if(navigator.clearAppBadge) navigator.clearAppBadge().catch(()=>{});
-  if(f.d&&!locked) morningSearch();
+  if(f.d&&!locked) morningSearch().then(()=>{ checked=true; render() });
 }
 /* GitHub often starts the daily search hours late. So the first time the app opens after
    07:00 and there was no search yet today (they start at 05:00), it asks for one. */
@@ -809,12 +813,32 @@ function statusLine(){
   return feed.updated?`<p class="status">${L("Updated","Atualizado")} ${ago(Date.parse(feed.updated))}${err}</p>`:"";
 }
 
+/* ---------- what needs attention (scripts/health.mjs) ---------- */
+let HEALTH=null, checked=false;
+import("./scripts/health.mjs").then(m=>{ HEALTH=m; render() }).catch(()=>{});
+const actionsUrl=()=>`https://github.com/${repo()}/actions`;
+function noticesHTML(){
+  if(!HEALTH||!config) return "";
+  const names={profile:L("your profile","o teu perfil"),citations:L("citations","citações"),papers:L("papers","artigos"),events:L("conferences","conferências"),preprints:"preprints","older preprints":L("older preprints","preprints antigos"),retractions:L("retractions","retratações"),citers:L("who cites you","quem te cita"),month:L("the month in review","o resumo do mês"),calendar:L("the calendar","o calendário"),extras:L("other data","outros dados")};
+  const and=a=>a.join(", ").replace(/, ([^,]*)$/,L(" and $1"," e $1")), ok=LS.get("noticeOk",[]);
+  const link=(u,t)=>`<a class="addbtn" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`, see=()=>link(actionsUrl(),L("See on GitHub","Ver no GitHub"));
+  return HEALTH.notices({feed,config,now:Date.now(),checked:checked&&!searching}).filter(n=>!ok.includes(n.id)).map(n=>{
+    const [t,b]=n.kind==="token"?[(n.days<0?L("Your GitHub token has expired, by the date in Settings.","O teu token do GitHub expirou, pela data nas Definições."):n.days===0?L("Your GitHub token expires today.","O teu token do GitHub expira hoje."):L(`Your GitHub token expires in ${pl(n.days,"day","days")}.`,`O teu token do GitHub expira daqui a ${pl(n.days,"dia","dias")}.`))+" "+L("Create a new one, then paste it in Settings with its date.","Cria um novo e cola-o nas Definições, com a data."),
+        link("https://github.com/settings/personal-access-tokens",L("Tokens on GitHub","Tokens no GitHub"))]
+      :n.kind==="stale"?[L(`The daily search is not running: the last one finished ${ago(n.at)}.`,`A procura diária não está a correr: a última terminou ${ago(n.at)}.`),see()]
+      :n.kind==="unsent"?[L(`An alert did not reach one of your devices: ${n.titles.join("; ")}.`,`Um aviso não chegou a um dos teus aparelhos: ${n.titles.join("; ")}.`),see()]
+      :[L(`The last search could not read ${and(n.failed.map(k=>names[k]||k))}. The next one tries again.`,`A última procura não conseguiu ler: ${and(n.failed.map(k=>names[k]||k))}. A próxima tenta de novo.`),see()];
+    return `<div class="notice" role="status"><span>${esc(t)}</span><div>${b}<button class="link" data-a="noticeok" data-w="${esc(n.id)}">${L("Dismiss","Dispensar")}</button></div></div>`;
+  }).join("");
+}
+
 /* ---------- views ---------- */
 function vHoje(){
   const A=feed.author, first=A&&A.name?A.name.split(" ")[0]:"";
   const h=new Date().getHours(), hi=h<5?L("Good evening","Boa noite"):h<12?L("Good morning","Bom dia"):h<18?L("Good afternoon","Boa tarde"):L("Good evening","Boa noite");
   let o=titleBlock(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}),first?`${hi}, ${first}`:hi).replace('class="title"','class="title t-classic"');
-  if(locked) o+=`<div class="calbox"><span>${token()?L("Your GitHub token no longer opens your data. This is the last copy on this device.","O teu token do GitHub já não abre os teus dados. Esta é a última cópia neste aparelho."):L("Paste your GitHub token in Settings to open your data.","Cola o teu token do GitHub nas Definições para abrires os teus dados.")}</span><button class="addbtn" data-a="settings">${L("Settings","Definições")}</button></div>`;
+  if(locked) o+=`<div class="notice"><span>${token()?L("Your GitHub token no longer opens your data. This is the last copy on this device.","O teu token do GitHub já não abre os teus dados. Esta é a última cópia neste aparelho."):L("Paste your GitHub token in Settings to open your data.","Cola o teu token do GitHub nas Definições para abrires os teus dados.")}</span><button class="addbtn" data-a="settings">${L("Settings","Definições")}</button></div>`;
+  else o+=noticesHTML();
   // the editorial theme hides the hero card, so it has its own welcome
   if(needsSetup()) return o+`<div class="mast"><div class="rule"><b>Lume</b></div><p class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</p><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><button class="btn primary" style="margin:18px 0" data-a="settings">${L("Get started","Começar")}</button></div><div class="hero"><div class="lead">${L("Papers, citations and conferences, in one place.","Artigos, citações e conferências, num só sítio.")}</div><div class="sub">${L("Add your ORCID: Lume suggests topics from your own work and alerts you every morning.","Indica o teu ORCID: a Lume sugere os temas a partir do teu trabalho e avisa-te todas as manhãs.")}</div><div class="tiles" style="grid-template-columns:1fr"><button data-a="settings"><b style="font-size:17px">${L("Get started →","Começar →")}</b></button></div></div><p class="hint">${L("Already using Lume? Paste your GitHub token in Settings and your data appears here.","Já usas a Lume? Cola o teu token do GitHub nas Definições e os teus dados aparecem aqui.")}</p>`;
   const n=counts(), tot=n.artigos+n.citacoes+n.eventos;
@@ -825,7 +849,7 @@ function vHoje(){
   const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
   const leadTxt=!tot?L("Nothing new since your last visit.","Nada de novo desde a última visita."):
     [n.artigos?cap(L(`${words(n.artigos)} new ${n.artigos===1?"paper":"papers"}`,`${n.artigos===1?"um artigo novo":words(n.artigos)+" artigos novos"}`))+(best?L(`, ${words(best)} close to your work`,`, ${best===1?"um":words(best)} próximo${best===1?"":"s"} do teu trabalho`):""):"",
-     n.citacoes?L(`${n.artigos?"you were":"You were"} cited ${n.citacoes===1?"once":words(n.citacoes)+" times"}`,`${n.artigos?"recebeste":"Recebeste"} ${n.citacoes===1?"uma citação":words(n.citacoes)+" citações"}`):"",
+     n.citacoes?L(`${n.artigos?"you were":"You were"} cited ${n.citacoes===1?"once":words(n.citacoes)+" times"}`,`${n.artigos?"recebeste":"Recebeste"} ${n.citacoes===1?"uma citação":(n.citacoes===2?"duas":words(n.citacoes))+" citações"}`):"",
      n.eventos?L(`${words(n.eventos)} new ${n.eventos===1?"event":"events"}`,`${n.eventos===1?"um evento novo":words(n.eventos)+" eventos novos"}`):""].filter(Boolean).join(L("; ","; "))+".";
   o+=`<div class="mast"><div class="rule"><b>Lume</b><span>${esc(new Date().toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
     ${first?`<div class="hello">${esc(hi)}, ${esc(first)}</div>`:""}<p class="lead">${esc(leadTxt)}</p>
@@ -1359,6 +1383,7 @@ document.addEventListener("click",e=>{
   if(a==="whoco"){ whoCo=!whoCo; return render() }
   if(a==="whoopen"){ whoOpen=whoOpen===t.dataset.w?"":t.dataset.w; return render() }
   if(a==="whofollow"){ followAuthor(t.dataset.aid,t.dataset.name).finally(render); return render() }
+  if(a==="noticeok"){ LS.set("noticeOk",[...LS.get("noticeOk",[]),t.dataset.w].slice(-20)); return render() }
   if(a==="retok"){ (S.retOk||={})[t.dataset.w]=1; saveS(); return render() }
   if(a==="calsub") return isPrivate()?allToCalendar():showCalendar();
   if(a==="confadd") return openConfAdd();
@@ -1663,11 +1688,12 @@ function renderSettings(){
 
   <div class="grp-label">GitHub</div>
   <div class="grp"><div class="item"><div class="lbl">${L("Repository","Repositório")}</div><input class="field" id="repo" value="${esc(repo())}" placeholder="${L("user","utilizador")}/lume-data" autocomplete="off"></div>
-    <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div></div>
+    <div class="item"><div class="lbl">Token</div><input class="field" id="token" type="password" value="${esc(token())}" placeholder="github_pat_…" autocomplete="off"></div>
+    <div class="item"><label class="toggle"><span>${L("Token expires on","O token expira a")}</span><input class="field" id="tokenExpires" type="date" value="${esc(draft.tokenExpires||"")}" style="width:auto;text-align:right"></label></div></div>
   <div class="grp" style="margin-top:10px"><div class="item"><div class="addrow" style="justify-content:space-between"><button data-a2="exportsetup">${L("Copy this device's setup","Copiar a configuração deste aparelho")}</button><button data-a2="importsetup">${L("Paste setup","Colar configuração")}</button></div></div></div>
   <p class="help">${L("To move to a new app icon (for example after reinstalling): copy here, open the new app and paste in its Settings. It carries the token, Zotero, theme, language and what you read or archived.","Para passar para um novo ícone da app (por ex. depois de reinstalar): copia aqui, abre a app nova e cola nas Definições dela. Leva o token, o Zotero, o tema, o idioma e o que leste ou arquivaste.")}</p>
   <p class="help">${isPrivate()?L("Your data is in this private repository. Only someone with this token, or with access to your GitHub account, can open it.","Os teus dados estão neste repositório privado. Só os abre quem tiver este token ou acesso à tua conta GitHub."):L("Your data is in a public repository. To make it private, see the README.","Os teus dados estão num repositório público. Para os tornar privados, vê o README.")}</p>
-  <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. Stored on this device only.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. Fica guardado apenas neste dispositivo.")}</p>
+  <p class="help">${L("Needs Contents and Actions (read and write), for this repository only. The token is stored on this device only. With its expiry date (shown on GitHub), Lume reminds you two weeks before.","Precisa de Contents e Actions (leitura e escrita), só para este repositório. O token fica guardado apenas neste dispositivo. Com a data em que expira (aparece no GitHub), a Lume avisa-te duas semanas antes.")}</p>
   <div style="display:grid;gap:8px;margin-top:16px"><button class="btn primary full" data-a2="save">${L("Save and check now","Guardar e procurar agora")}</button><button class="btn full" data-a2="run">${L("Check for news now","Procurar novidades agora")}</button></div>
 
   <div class="grp-label">${L("Private notes","Notas privadas")}</div>
@@ -1699,6 +1725,7 @@ function readForm(){
   const zu=$("#zuser").value.trim(), zk=$("#zkey").value.trim(); LS.set("zotero",zu&&zk?{user:zu,key:zk,collection:$("#zcoll").value.trim()}:null);
   LS.set("repo",$("#repo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,""));
   LS.set("token",$("#token").value.trim());
+  if($("#tokenExpires").value) draft.tokenExpires=$("#tokenExpires").value; else delete draft.tokenExpires;
 }
 $("#sheet").addEventListener("click",e=>{
   if($("#sheet").dataset.mode!=="settings") return;

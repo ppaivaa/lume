@@ -19,6 +19,7 @@ import { makeScorer } from "./score.mjs";
 import { isEvent, inField, inCore, sameEvent, sameName, uniqueEvents, curatedEvents } from "./events.mjs";
 import { refresh, nextUrls, nextEdition, parseIcs, worldList, worldEvent } from "./confsites.mjs";
 import { extras } from "./extras-job.mjs";
+import { tokenAlert } from "./health.mjs";
 import { groups, altOf, foldCitations, titleKey, versionOf, applyVersion, olderCitations } from "./versions.mjs";
 
 const PRIVATE = !!process.env.LUME_DATA;
@@ -67,7 +68,7 @@ const oa = (p, params = {}) => {
 };
 const SELECT = "id,doi,title,publication_date,primary_location,type,authorships,cited_by_count,abstract_inverted_index,open_access,best_oa_location";
 
-const errors = [];
+const errors = [], unsent = []; // unsent: titles of alerts that did not reach a device
 async function step(name, fn) {
   try { return await fn() } catch (e) { errors.push(`${name}: ${e.message}`); log(`! ${name}: ${e.message}`) }
 }
@@ -528,12 +529,13 @@ async function push(msgs) {
   for (const f of files) {
     let sub;
     try { sub = await decryptSubscription(readJSON(path.join(DEVICES, f)), jwk) }
-    catch (e) { errors.push(`device ${f}: could not decrypt (${e.message})`); continue }
+    catch (e) { errors.push(`device ${f}: could not decrypt (${e.message})`); unsent.push(...msgs.map(m => m.title)); continue }
     for (const m of msgs) {
       if (DRY) { log(`[dry run] would send to ${f}: ${m.title}`); continue }
       try { await webpush.sendNotification(sub, JSON.stringify(m), { TTL: 86400, urgency: "normal", topic: pushTopic(m.tag) }) ; log(`Sent "${m.title}" to ${f}`) }
       catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) { log(`Device ${f} is no longer subscribed, removing it`); fs.rmSync(path.join(DEVICES, f)); break }
+        unsent.push(m.title);
         errors.push(`push to ${f}: ${e.statusCode || ""} ${e.body || e.message}`);
         log(`! "${m.title}" was not sent to ${f}: ${e.statusCode || ""} ${e.body || e.message}`);
       }
@@ -577,10 +579,14 @@ if (mode === "weekly") {
 // who cites you most, retractions, the month in review, citation sentences, calendar
 msgs.push(...((await step("extras", () => extras({ feed, config, now, oa, sleep, log, step, DATA: path.dirname(FEED), ROOT, DRY, works: WORKS }))) || []));
 
+const tokenNote = tokenAlert(config, feed, now, lang); if (tokenNote) msgs.push(tokenNote);
+
 feed.updated = new Date(now).toISOString();
-feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, published: newPublished.length, errors });
+feed.runs.push({ at: feed.updated, papers: newPapers.length, citations: newCites.length, events: newEvents.length, published: newPublished.length, errors, unsent });
 feed.runs = feed.runs.slice(-30);
-if (!DRY) { fs.mkdirSync(path.dirname(FEED), { recursive: true }); fs.writeFileSync(FEED, JSON.stringify(feed) + "\n") }
+const saveFeed = () => { if (!DRY) { fs.mkdirSync(path.dirname(FEED), { recursive: true }); fs.writeFileSync(FEED, JSON.stringify(feed) + "\n") } };
+saveFeed();
 await step("push", () => push(msgs));
+saveFeed(); // again, with the alerts that failed
 log(`Done: ${newPapers.length} papers, ${newCites.length} citations, ${newEvents.length} events, ${newPublished.length} published, ${errors.length} errors`);
 if (errors.length && !feed.papers.length && !feed.citations.length && !feed.events.length) process.exit(1);

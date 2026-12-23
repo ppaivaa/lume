@@ -50,18 +50,18 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Dados (privados)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
           path: data-repo
       - name: Código da app (público)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ vars.LUME_APP || format('{0}/lume', github.repository_owner) }}
           ref: main
           path: app
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci --omit=dev
