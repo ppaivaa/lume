@@ -17,11 +17,13 @@ It runs on iPhone and Mac as an app (an installable web app), with push notifica
 
 ## Set up (once)
 
-1. **GitHub Pages:** in the repository, Settings › Pages › *Deploy from a branch* › `main` and `/ (root)`.
-2. **OpenAlex key** (free, optional but recommended for a larger daily budget): sign up at https://openalex.org/signup, copy the key from https://openalex.org/settings/api-key and save it under Settings › Secrets and variables › Actions › *New repository secret*, named `OPENALEX_API_KEY`.
-3. **Notification keys:** the secrets `VAPID_PRIVATE_KEY` and `SUBSCRIPTIONS_PRIVATE_KEY` go in the same place. Their public halves are already in `config.json`.
+The app is public and empty; your settings, results and daily job live in a private repository of yours.
+
+1. **App:** a copy of this repository named `lume`, with Settings › Pages › *Deploy from a branch* › `main` and `/ (root)`. Skip this if you use an app that is already online: then create the private repository in the next step and write its name in Settings › GitHub.
+2. **Private repository:** create one named `lume-data`, **private**. Put in it `template/.github/workflows/update.yml` (at the same path without `template/`), `conferences.json`, a `config.json` with `{}` and a `library.json` with `{"sections":[],"items":[]}`. If the app is not in your account, add the Actions variable `LUME_APP` with its repository (`owner/lume`).
+3. **OpenAlex key** (free, recommended): sign up at https://openalex.org/signup, copy the key from https://openalex.org/settings/api-key and save it in `lume-data`, Settings › Secrets and variables › Actions, as `OPENALEX_API_KEY`.
 4. **Token for the app:** GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token.
-   - Repository access: **Only select repositories** › `lume`.
+   - Repository access: **Only select repositories** › `lume-data`.
    - Permissions › Repository permissions › **Contents: Read and write** and **Actions: Read and write**.
 5. In Lume, open **Settings**: enter your **ORCID** and tap **Analyse**. Lume suggests topics and conference keywords from your own papers; tap the ones to keep and add your own. Paste the token and tap **Save and check now**. The first check takes 1 to 2 minutes.
 6. Still in Settings, tap **Turn on notifications**. Do this on each device (iPhone and Mac).
@@ -30,6 +32,8 @@ The first check only records what already exists, so you are not flooded with al
 
 ## How it works
 
+Settings, results and devices are in the private repository; the rest is here.
+
 | Part | Files |
 |---|---|
 | App (iPhone and Mac) | `index.html`, `sw.js`, `manifest.webmanifest` |
@@ -37,7 +41,7 @@ The first check only records what already exists, so you are not flooded with al
 | Results | `data/feed.json` (written by the daily job) |
 | Devices with notifications | `data/devices/*.json`, encrypted |
 | More results | `data/citers.json`, `data/contexts.json`, `data/months/`, `data/lume.ics` (written by the daily job) |
-| Daily job | `.github/workflows/update.yml`, `scripts/update.mjs` and `scripts/extras-job.mjs` |
+| Daily job | `template/.github/workflows/update.yml` (runs in the private repository), `scripts/update.mjs` and `scripts/extras-job.mjs` |
 
 - **Papers:** OpenAlex, searching titles and abstracts, published in the last 7 days (adjustable). Your own papers are left out.
 - **Citations:** your ORCID leads to your OpenAlex profile. Google Scholar has no public access, so it is not used. Self-citations are marked and do not trigger alerts.
@@ -67,22 +71,11 @@ The first check only records what already exists, so you are not flooded with al
 
 ## Privacy
 
-The code is public, because free GitHub Pages needs that. Your data does not have to be. There are two ways to run Lume:
+The code is public, because free GitHub Pages needs that. Your data is not: settings, reading list, results and the daily job are in your private repository, and open only on devices that have your token. The notification keys are made by the first search and kept there, in `data/keys.json`, so never make that repository public.
 
-- **Private data (recommended).** A second, private repository keeps your settings, reading list, results and daily job. The public address shows an empty app; your data opens only on devices that have your token.
-- **Everything in one repository.** The simplest, but anyone can read your ORCID, topics, reading list and results.
+The token stays on the device where you paste it. What you read, archive, save and dismiss is shared by your devices through `state.json` in the private repository. Your notes stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
 
-The token stays on the device where you paste it. What you read, archive, save and dismiss is shared by your devices through `state.json` in the private repository; with everything in one public repository, it stays on the device. Your notes stay on the device where you write them, unless you set a **notes password** in Settings. Then they are encrypted on the device (AES-GCM, key from the password with PBKDF2) before they are saved, and your other devices open them with the same password. Nobody can recover a forgotten password.
-
-### Keep the data private
-
-1. Create a **private** repository named after the app's plus `-data` (`lume-data`) in the same account.
-2. Put in it `config.json`, `library.json`, `conferences.json` and, to keep the history of results, `data/` (without `data/devices/`), plus the workflow in `template/.github/workflows/update.yml`, at the same path without `template/`.
-3. Add the secret `OPENALEX_API_KEY` there. The notification keys are made by the first search and kept in `data/keys.json`, so never make that repository public.
-4. Make a fine-grained token for **only** `lume-data`, with **Contents** and **Actions** (read and write), and paste it in Settings on each device. Lume finds the private repository by itself.
-5. Tap **Turn on notifications** on each device.
-
-In this mode the calendar is added as a file instead of a subscription, and the month in review can be printed or saved as PDF but has no link to share, since both would need a public address.
+The calendar is added as a file instead of a subscription, and the month in review can be printed or saved as PDF but has no link to share, since both would need a public address.
 
 ## Tests
 

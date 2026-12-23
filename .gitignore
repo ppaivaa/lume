@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 *.local.json
+# personal data belongs in the private repository
+/config.json
+/library.json
+/data/
