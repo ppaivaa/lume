@@ -107,6 +107,10 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 #ptr svg{width:19px;height:19px;transition:transform .15s}
 #ptr.ready svg{transform:rotate(180deg)}
 #ptr.busy svg{animation:spin .8s linear infinite}
+/* pulling down needs a touch screen: with a mouse or trackpad there is a button instead */
+#refreshbtn{display:none}
+#refreshbtn.busy svg{animation:spin .8s linear infinite}
+@media (hover:hover) and (pointer:fine){#refreshbtn{display:flex}#ptr{display:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .au{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
 .au.on{color:var(--accent);text-decoration-color:var(--accent)}
@@ -495,7 +499,7 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 <div class="app">
   <aside class="side" id="side"></aside>
   <main><div class="col">
-    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><span class="topbtns"><button class="round" data-v="procurar" id="searchbtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="round" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></span></div>
+    <div class="topbar" id="topbar"><span class="mini" id="mini"></span><span class="topbtns"><button class="round" id="refreshbtn" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/></svg></button><button class="round" data-v="procurar" id="searchbtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button class="round" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button></span></div>
     <div id="view"></div>
     <div id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
   </div></main>
@@ -1109,7 +1113,7 @@ function moveCursor(step){
   markCursor();
 }
 function showKeys(){
-  const K=[["j",L("Next","Seguinte")],["k",L("Previous","Anterior")],["↵",L("Read it here","Ler aqui")],["o",L("Open the paper or event page","Abrir a página do artigo ou evento")],["s",L("Save, or remove from saved","Guardar, ou tirar dos guardados")],["e",L("Archive, or restore","Arquivar, ou repor")],["/",L("Search","Procurar")],["1 – 5",L("Today, Papers, Citations, Events, Reading","Hoje, Artigos, Citações, Eventos, Leitura")],["esc",L("Close","Fechar")]];
+  const K=[["j",L("Next","Seguinte")],["k",L("Previous","Anterior")],["↵",L("Read it here","Ler aqui")],["o",L("Open the paper or event page","Abrir a página do artigo ou evento")],["s",L("Save, or remove from saved","Guardar, ou tirar dos guardados")],["e",L("Archive, or restore","Arquivar, ou repor")],["/",L("Search","Procurar")],["r",L("Refresh","Atualizar")],["1 – 5",L("Today, Papers, Citations, Events, Reading","Hoje, Artigos, Citações, Eventos, Leitura")],["esc",L("Close","Fechar")]];
   const sh=$("#sheet"); sh.className="sheet"; sh.dataset.mode="keys"; delete sh.dataset.id;
   sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><h3>${L("Keyboard shortcuts","Atalhos de teclado")}</h3><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div><div class="keys">${K.map(([k,t])=>`<span><kbd>${k}</kbd></span><span>${t}</span>`).join("")}</div>`;
   openSheet();
@@ -1127,6 +1131,7 @@ addEventListener("keydown",e=>{
   const tab=/^[1-5]$/.test(e.key)&&TABS[+e.key-1];
   if(e.key==="j"||e.key==="k") moveCursor(e.key==="j"?1:-1);
   else if(e.key==="/") { if(open) closeSheet(); openSearch() }
+  else if(e.key==="r"&&!open) refreshAll();
   else if(e.key==="?") showKeys();
   else if(tab){ if(open) closeSheet(); go(tab[0]) }
   else if(e.key==="Enter"&&x) { openDetail(id); markCursor() }
@@ -1462,7 +1467,8 @@ addEventListener("touchend",()=>{
   refreshAll();
 });
 async function refreshAll(){
-  const el=$("#ptr"); ptr.busy=true; el.classList.add("busy"); el.style.opacity=1; el.style.transform="translateY(14px)";
+  if(ptr.busy) return;
+  const el=$("#ptr"), btn=$("#refreshbtn"); ptr.busy=true; btn.classList.add("busy"); el.classList.add("busy"); el.style.opacity=1; el.style.transform="translateY(14px)";
   readNow.clear(); prevVisit=Date.now();
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) (await reg.getNotifications()).forEach(n=>n.close()) }catch(_){}
   await load();
@@ -1471,7 +1477,7 @@ async function refreshAll(){
   if(token()&&repo()&&!searching&&!(age<36e5)){
     try{ await gh(`/repos/${repo()}/actions/workflows/update.yml/dispatches`,{method:"POST",body:JSON.stringify({ref:"main"})}); searching=Date.now(); render(); pollForUpdate() }catch(_){}
   }
-  el.classList.remove("busy"); el.style.cssText=""; ptr.busy=false;
+  btn.classList.remove("busy"); el.classList.remove("busy"); el.style.cssText=""; ptr.busy=false;
   toast(searching?L("Refreshed. Searching for new papers too…","Atualizado. A procurar também artigos novos…"):L("Up to date","Atualizado"),searching?3000:1500);
 }
 addEventListener("scroll",()=>$("#topbar").classList.toggle("scrolled",scrollY>40),{passive:true});
@@ -1803,6 +1809,8 @@ async function enablePush(btn){
 }
 
 /* ---------- start ---------- */
+$("#refreshbtn").setAttribute("aria-label",L("Refresh","Atualizar")); $("#refreshbtn").title=L("Refresh (r)","Atualizar (r)");
+$("#refreshbtn").addEventListener("click",refreshAll);
 $("#searchbtn").setAttribute("aria-label",L("Search","Procurar"));
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("hashchange",()=>{ const v=location.hash.slice(1); if(v&&v!==view){ view=v; render() } });
