@@ -1569,6 +1569,17 @@ function monthLinks(){
   const now=today().slice(0,7);
   return `<h2 class="sec"><span>${secIcon("eventos")}${L("Month in review","Resumo do mês")}</span></h2><div class="months">${M.slice(0,12).map(m=>`<a class="chip" href="month.html?m=${m}&lang=${LANG}">${MONL[+m.slice(5)-1]}${m.slice(0,4)===now.slice(0,4)?"":" "+m.slice(0,4)} ${m===now?`<small>${L("so far","até hoje")}</small>`:""}</a>`).join("")}</div>`;
 }
+/* month.html wears the theme in use: it gets the colours as they are now, and the topic of each paper */
+addEventListener("click",e=>{
+  if(!e.target.closest('a[href^="month.html"]')) return;
+  const g=getComputedStyle(document.documentElement), th=curTheme(), vars={}, topics={}, of={};
+  for(const v of ["bg","card","fill","ink","ink2","ink3","hair","accent","accent-ink","mark","mark-ink","hero","sans","display","serif","t1","t2","t3"]){ const x=g.getPropertyValue("--"+v).trim(); if(x) vars[v]=x }
+  if(["colour","vivid","index","boldcards"].includes(th)) for(const x of [...(feed.citations||[]),...(feed.papers||[])]){
+    const t=topicOf(x); if(!t) continue;
+    of[(x.doi||x.title).toLowerCase()]=t; topics[t]=topics[t]||{name:topicName(t),c:colorOf(t),icon:tIcon(t,isFollow(t)).replace(/^<span[^>]*>|<\/span>$/g,"")};
+  }
+  LS.set("page",{th,vars,topics,of,scheme:document.documentElement.style.colorScheme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")});
+},true);
 /* ---------- calendar to subscribe to ---------- */
 const calUrl=()=>new URL("data/lume.ics",location.href.split("#")[0]).href;
 // a calendar can only subscribe to a public address, so private data is added as a file
