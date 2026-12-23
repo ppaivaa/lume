@@ -207,7 +207,7 @@ h2.sec button{border:0;background:none;color:var(--accent);font-size:14px;font-w
 
 /* ---------- hero ---------- */
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px 18px;color:#fff;
-  background:radial-gradient(120% 140% at 0% 0%,#6D66FF 0%,#4F46E5 38%,#7C3AED 72%,#C026D3 110%);box-shadow:0 14px 40px rgba(79,70,229,.28)}
+  background:var(--hero,radial-gradient(120% 140% at 0% 0%,#6D66FF 0%,#4F46E5 38%,#7C3AED 72%,#C026D3 110%));box-shadow:var(--hero-sh,0 14px 40px rgba(79,70,229,.28))}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,190,.55),rgba(255,236,190,0) 70%)}
 .hero .lead{font:700 25px/1.2 var(--display);letter-spacing:-.02em;position:relative;z-index:1;max-width:28ch}
 .hero .sub{font-size:13.5px;opacity:.82;margin-top:6px;position:relative;z-index:1}
@@ -368,7 +368,7 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 .addrow input{flex:1}
 .addrow button{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;font-size:15px}
 .who{display:flex;gap:12px;align-items:center}
-.avatar{width:42px;height:42px;border-radius:21px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:grid;place-items:center;font:700 17px var(--display);flex:none}
+.avatar{width:42px;height:42px;border-radius:21px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);display:grid;place-items:center;font:700 17px var(--display);flex:none}
 .sugg-src{font-size:11.5px;color:var(--ink3);margin:12px 0 7px}
 .sugg-src:first-child{margin-top:2px}
 .spinner{width:16px;height:16px;border-radius:8px;border:2px solid var(--fill);border-top-color:var(--accent);animation:spin .8s linear infinite;display:inline-block;vertical-align:-3px}
@@ -523,8 +523,9 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 @font-face{font-family:"Rubik";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 /* the name of the topic beside its icon, and an icon for papers without one: only some themes show them */
 .tn,.tq{display:none}
+[data-theme=colour] .row .meta .tq,[data-theme=vivid] .row .meta .tq{display:inline-flex}
 /* ================= Bold theme: large type, full contrast, wide and rounded targets. ================= */
-:root[data-theme=bold]{
+:root[data-theme^=bold]{
   --bg:#FFFFFF; --side:#F4F4F2; --card:#FFFFFF; --raised:#FFD83D;
   --ink:#0A0A0A; --ink2:#2B2B2B; --ink3:#4A4A4A; --hair:#DEDEDA; --line:#DEDEDA; --fill:#F1F1EE;
   --accent:#0B3FD1; --accent2:#0B3FD1; --accent-ink:#FFFFFF; --accent-soft:#E3EAFF;
@@ -532,105 +533,118 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
   --mark:#FFD83D; --mark-ink:#0A0A0A;
   --sans:"Atkinson Hyperlegible",-apple-system,system-ui,sans-serif; --display:var(--sans); --serif:var(--sans);
 }
-@media (prefers-color-scheme:dark){:root[data-theme=bold]{
+@media (prefers-color-scheme:dark){:root[data-theme^=bold]{
   --bg:#000000; --side:#101010; --card:#000000; --raised:#FFD83D;
   --ink:#FFFFFF; --ink2:#E2E2E2; --ink3:#C2C2C2; --hair:#333333; --line:#3D3D3D; --fill:#1E1E1E;
   --accent:#FFD83D; --accent2:#FFD83D; --accent-ink:#0A0A0A; --accent-soft:#332C0A;
   --warm:#FFB066; --green:#7BE59B; --gold:#FFD83D; --red:#FF9A9A; --sh2:0 16px 48px rgba(0,0,0,.7);
 }}
-[data-theme=bold] body{font-size:17px;letter-spacing:0}
-[data-theme=bold] .title small{font-size:16px;font-weight:400;color:var(--ink2)}
-[data-theme=bold] .title h1{font:700 38px/1.05 var(--sans);letter-spacing:-.02em}
-[data-theme=bold] h2.sec{font:700 26px/1.15 var(--sans);letter-spacing:-.01em;margin:40px 0 8px}
-[data-theme=bold] h2.sec .si{display:none}
-[data-theme=bold] h2.sec button,[data-theme=bold] .link{font-size:16px;font-weight:700}
-[data-theme=bold] .sec-n{font-size:18px}
-[data-theme=bold] .list{border-radius:0;margin:0 -6px;overflow:visible}
-[data-theme=bold] .row{padding:18px 8px;border-radius:18px}
-[data-theme=bold] .row+.row::before{left:8px;right:8px;border-top:1px solid var(--hair)}
-[data-theme=bold] .row .meta{font-size:15px;margin-bottom:6px;color:var(--ink2)}
-[data-theme=bold] .row .meta .ti{width:18px;height:18px}
-[data-theme=bold] .row .t{font-size:20px!important;font-weight:700;line-height:1.28;letter-spacing:0;-webkit-line-clamp:4}
-[data-theme=bold] .row .a,[data-theme=bold] .row .note{font-size:16px;margin-top:6px}
-[data-theme=bold] .row .a{white-space:normal}
-[data-theme=bold] .row .lead-dot{display:none}
-[data-theme=bold] .fresh .row{padding-left:16px;padding-right:16px;margin-bottom:8px}
-[data-theme=bold] .fresh .row::before{display:none}
-[data-theme=bold] .unread{width:13px;height:13px;border-radius:7px}
-[data-theme=bold] .match{font-size:15px;color:var(--ink)}
-[data-theme=bold] .match i{display:none}
-[data-theme=bold] .match+span[style]{font-size:16px!important}
-[data-theme=bold] .pill{font-size:14px;padding:4px 11px;background:var(--fill)!important;color:var(--ink)!important}
-[data-theme=bold] .hint,[data-theme=bold] .help,[data-theme=bold] .status,[data-theme=bold] .why{font-size:15px}
-[data-theme=bold] .hero{background:var(--mark);color:var(--mark-ink);box-shadow:none;border-radius:28px;padding:22px 18px 16px}
-[data-theme=bold] .hero::after{display:none}
-[data-theme=bold] .hero .lead{font:700 28px/1.15 var(--sans);letter-spacing:-.01em;padding:0 4px}
-[data-theme=bold] .hero .sub{opacity:1;font-size:15px;padding:0 4px}
-[data-theme=bold] .tiles button{background:rgba(255,255,255,.62);color:#0A0A0A;border-radius:18px;padding:13px;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme=bold] .tiles button:hover{background:#fff}
-[data-theme=bold] .tiles b{font:700 32px/1 var(--sans)}
-[data-theme=bold] .tiles span{opacity:1;font-size:15px}
-[data-theme=bold] .hero .btn{background:#0A0A0A!important;color:#fff!important}
-[data-theme=bold] .metric{background:var(--fill);border-radius:18px}
-[data-theme=bold] .metric .k{font-size:14px;color:var(--ink2)}
-[data-theme=bold] .metric .v{font:700 30px/1.1 var(--sans)}
-[data-theme=bold] .metric .d{font-size:14px}
-[data-theme=bold] .metric svg.spark{display:none}
-[data-theme=bold] .seg{border-radius:999px;padding:4px}
-[data-theme=bold] .seg button{border-radius:999px;font-size:16px;padding:10px 6px;font-weight:700}
-[data-theme=bold] .dtabs{border-radius:22px;gap:2px} [data-theme=bold] .dtabs button{flex:1 0 auto;font-size:15px;padding:10px 11px}
-[data-theme=bold] .seg button.on{background:var(--mark);color:var(--mark-ink);box-shadow:none}
-[data-theme=bold] .chip{background:var(--fill);font-size:16px;padding:10px 15px}
-[data-theme=bold] .chip.on{background:var(--mark);color:var(--mark-ink)}
-[data-theme=bold] .btn,[data-theme=bold] .fb button{border:0;border-radius:999px;background:var(--fill);font-size:17px;font-weight:700;padding:14px 12px;color:var(--ink)}
-[data-theme=bold] .btn.primary{background:var(--accent);color:var(--accent-ink)}
-[data-theme=bold] .fb button.on{background:var(--accent-soft);color:var(--accent)}
-[data-theme=bold] .addbtn{font-size:16px;padding:10px 16px}
-[data-theme=bold] .d-actions .btn{font-size:16px}
-[data-theme=bold] .evcard{background:var(--fill);border-radius:22px;padding:16px;width:min(86%,340px)}
-[data-theme=bold] .evcard .pill{background:var(--bg)!important}
-[data-theme=bold] .evcard .n{font-size:19px}
-[data-theme=bold] .evcard .w,[data-theme=bold] .evcard .full{font-size:16px}
-[data-theme=bold] .datebox{width:58px;height:64px;border-radius:18px;background:var(--mark)}
-[data-theme=bold] .datebox .m,[data-theme=bold] .datebox .m[style]{font-size:14px;letter-spacing:0;text-transform:none;color:var(--mark-ink)!important}
-[data-theme=bold] .datebox .d{font-size:25px;font-weight:700;color:var(--mark-ink)}
-[data-theme=bold] .month{font-size:18px;color:var(--ink);font-weight:700}
-[data-theme=bold] .chartcard{background:var(--fill)}
-[data-theme=bold] .chartcard .k{font-size:16px}
-[data-theme=bold] .bars div{border-radius:8px;background:color-mix(in srgb,var(--ink) 30%,var(--fill))}
-[data-theme=bold] .bars div.cur{background:var(--accent)}
-[data-theme=bold] .bars b,[data-theme=bold] .bars span{font-size:12.5px;color:var(--ink)}
-[data-theme=bold] .searchbox{background:var(--fill);border-radius:999px;padding-left:18px}
-[data-theme=bold] .searchbox input{font-size:17px} [data-theme=bold] .searchbox button{border-radius:999px}
-[data-theme=bold] .aubox,[data-theme=bold] .d-box,[data-theme=bold] .d-img{border-radius:18px}
-[data-theme=bold] .round{width:44px;height:44px;border-radius:22px;color:var(--ink)}
-[data-theme=bold] .round svg{width:23px;height:23px}
-[data-theme=bold] .d-title{font:700 28px/1.2 var(--sans);letter-spacing:-.01em}
-[data-theme=bold] .d-auth,[data-theme=bold] .d-venue,[data-theme=bold] .d-box,[data-theme=bold] .facts{font-size:17px}
-[data-theme=bold] .d-box small{font-size:15px}
-[data-theme=bold] .d-abs{font-size:19px;line-height:1.58;opacity:1}
-[data-theme=bold] .d-abs.none{font-size:17px}
-[data-theme=bold] .grp{background:var(--fill);border-radius:22px}
-[data-theme=bold] .grp .seg{background:var(--bg)}
-[data-theme=bold] .grp-label{font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700}
-[data-theme=bold] .tag{font-size:16px;padding:9px 14px} [data-theme=bold] .tag:not(.on):not(.mine){background:var(--bg)}
-[data-theme=bold] .toggle,[data-theme=bold] .grp input.field{font-size:17px}
-[data-theme=bold] .switch{background:#6B6B6B} [data-theme=bold] .switch:checked{background:#00803C}
-[data-theme=bold] .topbar,[data-theme=bold] .tabbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme=bold] .tabbar{border-top:1px solid var(--hair);gap:2px}
-[data-theme=bold] .tabbar button{font-size:12.5px;font-weight:700;color:var(--ink);border-radius:18px}
-[data-theme=bold] .tabbar button.on{background:var(--mark);color:var(--mark-ink)}
-[data-theme=bold] .sheet{border-radius:28px 28px 0 0}
-@media (min-width:700px){ [data-theme=bold] .sheet{border-radius:28px} }
-[data-theme=bold] .grab{background:var(--ink3)}
-[data-theme=bold] .side{width:270px}
-[data-theme=bold] .side .nav{border-radius:999px;font-size:18px;font-weight:700;padding:11px 16px}
-[data-theme=bold] .side .nav svg{color:var(--ink)}
-[data-theme=bold] .side .nav.on,[data-theme=bold] .side .nav.on svg{background:var(--mark);color:var(--mark-ink)}
-[data-theme=bold] .side .nav .badge{color:var(--ink)} [data-theme=bold] .side .nav.on .badge{background:#0A0A0A;color:#fff}
-[data-theme=bold] .side h6{font-size:16px} [data-theme=bold] .side .topic{font-size:16px} [data-theme=bold] .side .topic em,[data-theme=bold] .side .foot{font-size:14px}
-[data-theme=bold] .notice{font-size:16px;border:0;border-radius:18px}
-@media (prefers-color-scheme:dark){[data-theme=bold] .badge{color:#0A0A0A}}
+[data-theme^=bold] body{font-size:17px;letter-spacing:0}
+[data-theme^=bold] .title small{font-size:16px;font-weight:400;color:var(--ink2)}
+[data-theme^=bold] .title h1{font:700 38px/1.05 var(--sans);letter-spacing:-.02em}
+[data-theme^=bold] h2.sec{font:700 26px/1.15 var(--sans);letter-spacing:-.01em;margin:40px 0 8px}
+[data-theme^=bold] h2.sec .si{display:none}
+[data-theme^=bold] h2.sec button,[data-theme^=bold] .link{font-size:16px;font-weight:700}
+[data-theme^=bold] .sec-n{font-size:18px}
+[data-theme^=bold] .list{border-radius:0;margin:0 -6px;overflow:visible}
+[data-theme^=bold] .row{padding:18px 8px;border-radius:18px}
+[data-theme^=bold] .row+.row::before{left:8px;right:8px;border-top:1px solid var(--hair)}
+[data-theme^=bold] .row .meta{font-size:15px;margin-bottom:6px;color:var(--ink2)}
+[data-theme^=bold] .row .meta .ti{width:18px;height:18px}
+[data-theme^=bold] .row .t{font-size:20px!important;font-weight:700;line-height:1.28;letter-spacing:0;-webkit-line-clamp:4}
+[data-theme^=bold] .row .a,[data-theme^=bold] .row .note{font-size:16px;margin-top:6px}
+[data-theme^=bold] .row .a{white-space:normal}
+[data-theme^=bold] .row .lead-dot{display:none}
+[data-theme^=bold] .fresh .row{padding-left:16px;padding-right:16px;margin-bottom:8px}
+[data-theme^=bold] .fresh .row::before{display:none}
+[data-theme^=bold] .unread{width:13px;height:13px;border-radius:7px}
+[data-theme^=bold] .match{font-size:15px;color:var(--ink)}
+[data-theme^=bold] .match i{display:none}
+[data-theme^=bold] .match+span[style]{font-size:16px!important}
+[data-theme^=bold] .pill{font-size:14px;padding:4px 11px;background:var(--fill)!important;color:var(--ink)!important}
+[data-theme^=bold] .hint,[data-theme^=bold] .help,[data-theme^=bold] .status,[data-theme^=bold] .why{font-size:15px}
+[data-theme^=bold] .hero{background:var(--mark);color:var(--mark-ink);box-shadow:none;border-radius:28px;padding:22px 18px 16px}
+[data-theme^=bold] .hero::after{display:none}
+[data-theme^=bold] .hero .lead{font:700 28px/1.15 var(--sans);letter-spacing:-.01em;padding:0 4px}
+[data-theme^=bold] .hero .sub{opacity:1;font-size:15px;padding:0 4px}
+[data-theme^=bold] .tiles button{background:rgba(255,255,255,.62);color:#0A0A0A;border-radius:18px;padding:13px;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme^=bold] .tiles button:hover{background:#fff}
+[data-theme^=bold] .tiles b{font:700 32px/1 var(--sans)}
+[data-theme^=bold] .tiles span{opacity:1;font-size:15px}
+[data-theme^=bold] .hero .btn{background:#0A0A0A!important;color:#fff!important}
+[data-theme^=bold] .metric{background:var(--fill);border-radius:18px}
+[data-theme^=bold] .metric .k{font-size:14px;color:var(--ink2)}
+[data-theme^=bold] .metric .v{font:700 30px/1.1 var(--sans)}
+[data-theme^=bold] .metric .d{font-size:14px}
+[data-theme^=bold] .metric svg.spark{display:none}
+[data-theme^=bold] .seg{border-radius:999px;padding:4px}
+[data-theme^=bold] .seg button{border-radius:999px;font-size:16px;padding:10px 6px;font-weight:700}
+[data-theme^=bold] .dtabs{border-radius:22px;gap:2px} [data-theme^=bold] .dtabs button{flex:1 0 auto;font-size:15px;padding:10px 11px}
+[data-theme^=bold] .seg button.on{background:var(--mark);color:var(--mark-ink);box-shadow:none}
+[data-theme^=bold] .chip{background:var(--fill);font-size:16px;padding:10px 15px}
+[data-theme^=bold] .chip.on{background:var(--mark);color:var(--mark-ink)}
+[data-theme^=bold] .btn,[data-theme^=bold] .fb button{border:0;border-radius:999px;background:var(--fill);font-size:17px;font-weight:700;padding:14px 12px;color:var(--ink)}
+[data-theme^=bold] .btn.primary{background:var(--accent);color:var(--accent-ink)}
+[data-theme^=bold] .fb button.on{background:var(--accent-soft);color:var(--accent)}
+[data-theme^=bold] .addbtn{font-size:16px;padding:10px 16px}
+[data-theme^=bold] .d-actions .btn{font-size:16px}
+[data-theme^=bold] .evcard{background:var(--fill);border-radius:22px;padding:16px;width:min(86%,340px)}
+[data-theme^=bold] .evcard .pill{background:var(--bg)!important}
+[data-theme^=bold] .evcard .n{font-size:19px}
+[data-theme^=bold] .evcard .w,[data-theme^=bold] .evcard .full{font-size:16px}
+[data-theme^=bold] .datebox{width:58px;height:64px;border-radius:18px;background:var(--mark)}
+[data-theme^=bold] .datebox .m,[data-theme^=bold] .datebox .m[style]{font-size:14px;letter-spacing:0;text-transform:none;color:var(--mark-ink)!important}
+[data-theme^=bold] .datebox .d{font-size:25px;font-weight:700;color:var(--mark-ink)}
+[data-theme^=bold] .month{font-size:18px;color:var(--ink);font-weight:700}
+[data-theme^=bold] .chartcard{background:var(--fill)}
+[data-theme^=bold] .chartcard .k{font-size:16px}
+[data-theme^=bold] .bars div{border-radius:8px;background:color-mix(in srgb,var(--ink) 30%,var(--fill))}
+[data-theme^=bold] .bars div.cur{background:var(--accent)}
+[data-theme^=bold] .bars b,[data-theme^=bold] .bars span{font-size:12.5px;color:var(--ink)}
+[data-theme^=bold] .searchbox{background:var(--fill);border-radius:999px;padding-left:18px}
+[data-theme^=bold] .searchbox input{font-size:17px} [data-theme^=bold] .searchbox button{border-radius:999px}
+[data-theme^=bold] .aubox,[data-theme^=bold] .d-box,[data-theme^=bold] .d-img{border-radius:18px}
+[data-theme^=bold] .round{width:44px;height:44px;border-radius:22px;color:var(--ink)}
+[data-theme^=bold] .round svg{width:23px;height:23px}
+[data-theme^=bold] .d-title{font:700 28px/1.2 var(--sans);letter-spacing:-.01em}
+[data-theme^=bold] .d-auth,[data-theme^=bold] .d-venue,[data-theme^=bold] .d-box,[data-theme^=bold] .facts{font-size:17px}
+[data-theme^=bold] .d-box small{font-size:15px}
+[data-theme^=bold] .d-abs{font-size:19px;line-height:1.58;opacity:1}
+[data-theme^=bold] .d-abs.none{font-size:17px}
+[data-theme^=bold] .grp{background:var(--fill);border-radius:22px}
+[data-theme^=bold] .grp .seg{background:var(--bg)}
+[data-theme^=bold] .grp-label{font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700}
+[data-theme^=bold] .tag{font-size:16px;padding:9px 14px} [data-theme^=bold] .tag:not(.on):not(.mine){background:var(--bg)}
+[data-theme^=bold] .toggle,[data-theme^=bold] .grp input.field{font-size:17px}
+[data-theme^=bold] .switch{background:#6B6B6B} [data-theme^=bold] .switch:checked{background:#00803C}
+[data-theme^=bold] .topbar,[data-theme^=bold] .tabbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme^=bold] .tabbar{border-top:1px solid var(--hair);gap:2px}
+[data-theme^=bold] .tabbar button{font-size:12.5px;font-weight:700;color:var(--ink);border-radius:18px}
+[data-theme^=bold] .tabbar button.on{background:var(--mark);color:var(--mark-ink)}
+[data-theme^=bold] .sheet{border-radius:28px 28px 0 0}
+@media (min-width:700px){ [data-theme^=bold] .sheet{border-radius:28px} }
+[data-theme^=bold] .grab{background:var(--ink3)}
+[data-theme^=bold] .side{width:270px}
+[data-theme^=bold] .side .nav{border-radius:999px;font-size:18px;font-weight:700;padding:11px 16px}
+[data-theme^=bold] .side .nav svg{color:var(--ink)}
+[data-theme^=bold] .side .nav.on,[data-theme^=bold] .side .nav.on svg{background:var(--mark);color:var(--mark-ink)}
+[data-theme^=bold] .side .nav .badge{color:var(--ink)} [data-theme^=bold] .side .nav.on .badge{background:#0A0A0A;color:#fff}
+[data-theme^=bold] .side h6{font-size:16px} [data-theme^=bold] .side .topic{font-size:16px} [data-theme^=bold] .side .topic em,[data-theme^=bold] .side .foot{font-size:14px}
+[data-theme^=bold] .notice{font-size:16px;border:0;border-radius:18px}
+@media (prefers-color-scheme:dark){[data-theme^=bold] .badge{color:#0A0A0A}}
+
+/* Bold cards: Bold, with each paper on a card that has the symbol of its topic on a coloured tab */
+[data-theme=boldcards] .list{margin:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+[data-theme=boldcards] .row{background:var(--fill);border-radius:24px;padding:18px 16px}
+[data-theme=boldcards] .row+.row::before{display:none}
+[data-theme=boldcards] .row[style*="--tc"]{padding-left:74px;overflow:hidden;min-height:88px}
+[data-theme=boldcards] .row[style*="--tc"]::after{content:"";position:absolute;left:0;top:0;bottom:0;width:58px;background:color-mix(in srgb,var(--tc) 88%,#000)}
+[data-theme=boldcards] .row[style*="--tc"] .meta .ti{filter:none;position:absolute;z-index:1;left:14px;top:19px;width:30px;height:30px;color:#fff!important}
+[data-theme=boldcards] .row[style*="--tc"] .meta .tq{display:inline-flex}
+[data-theme=boldcards] .row:hover{background:color-mix(in srgb,var(--fill) 94%,var(--ink))}
+[data-theme=boldcards] .fresh .row{margin-bottom:0;padding-right:16px} [data-theme=boldcards] .fresh .row:not(.sel):not(.cur){background:var(--fill)}
+[data-theme=boldcards] .row.sel,[data-theme=boldcards] .row.cur{background:var(--fill);box-shadow:0 0 0 4px var(--tc,var(--accent))}
+[data-theme=boldcards] .row .pill{background:var(--bg)!important}
 
 /* ================= Colour theme: every topic has its colour, after the flame tests of the elements. ================= */
 :root[data-theme=colour]{
@@ -665,7 +679,7 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=colour] .row .meta .ti{width:17px;height:17px}
 [data-theme=colour] .match{color:var(--ink)}
 [data-theme=colour] .match i{display:none}
-[data-theme=colour] .fresh .row:not(.sel):not(.cur){background:color-mix(in srgb,var(--t2) calc(var(--tint) + 8%),var(--card))}
+[data-theme=colour] .fresh .row:not(.sel):not(.cur){background:color-mix(in srgb,var(--tc,var(--t2)) calc(var(--tint) + 8%),var(--card))}
 [data-theme=colour] .hero{background:none;color:var(--ink);box-shadow:none;border-radius:0;padding:0;overflow:visible}
 [data-theme=colour] .hero::after{display:none}
 [data-theme=colour] .hero .lead{font:400 18px/1.35 var(--sans);letter-spacing:0;max-width:none}
@@ -688,23 +702,23 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=colour] .grp,[data-theme=colour] .searchbox,[data-theme=colour] .btn{border-radius:14px}
 [data-theme=colour] .sheet .row{padding:11px 13px}
 [data-theme=colour] .side .nav.on{background:var(--ink);color:var(--bg)} [data-theme=colour] .side .nav.on svg{color:var(--bg)}
-@media (prefers-color-scheme:dark){:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .d-kicker .pill[style],:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) :is(.chip,.topic,.meta) .ti{filter:brightness(1.9) saturate(.8)}[data-theme=colour] .ti,[data-theme=colour] .d-kicker .pill[style]{filter:brightness(1.9) saturate(.8)}}
+@media (prefers-color-scheme:dark){[data-theme=boldcards] :is(.chip,.topic) .ti,[data-theme=editorial] .d-kicker .pill[style],:is([data-theme=vivid],[data-theme=index]) .d-kicker .pill[style],:is([data-theme=vivid],[data-theme=index]) :is(.chip,.topic,.meta) .ti{filter:brightness(1.9) saturate(.8)}[data-theme=colour] .ti,[data-theme=colour] .d-kicker .pill[style]{filter:brightness(1.9) saturate(.8)}}
 
-/* ================= Three more ways to give each topic its colour. --tc is the colour of the topic. ================= */
-@media (prefers-color-scheme:dark){[data-theme=colour] .badge,[data-theme=vivid] .badge,[data-theme=marker] .badge,[data-theme=index] .badge{color:#1B0508}}
-[data-theme=vivid],[data-theme=marker],[data-theme=index]{--t1:#00796D;--t2:#B81645;--t3:#8A5A00}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) body{letter-spacing:0}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .hero::after,:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) :is(h2.sec .si,.lead-dot,.row .match i){display:none}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .hero{background:none;color:var(--ink);box-shadow:none;border-radius:0;padding:0;overflow:visible}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .hero .sub{opacity:1;color:var(--ink3)}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .tiles button{backdrop-filter:none;-webkit-backdrop-filter:none}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .tiles span{opacity:1}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .title small{font-weight:400;font-size:14px;color:var(--ink2)}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .grp-label{text-transform:none;letter-spacing:0;font-size:14px}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .d-abs{opacity:1}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .side .nav.on .badge{color:inherit}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .metric svg.spark{top:36px;bottom:auto;height:22px;width:34%}
-:is([data-theme=vivid],[data-theme=marker],[data-theme=index]) .datebox .m{text-transform:none;letter-spacing:0;font-size:12px}
+/* ================= Two more ways to give each topic its colour. --tc is the colour of the topic. ================= */
+@media (prefers-color-scheme:dark){[data-theme=colour] .badge,[data-theme=vivid] .badge,[data-theme=index] .badge{color:#1B0508}}
+[data-theme=vivid],[data-theme=index]{--t1:#00796D;--t2:#B81645;--t3:#8A5A00}
+:is([data-theme=vivid],[data-theme=index]) body{letter-spacing:0}
+:is([data-theme=vivid],[data-theme=index]) .hero::after,:is([data-theme=vivid],[data-theme=index]) :is(h2.sec .si,.lead-dot,.row .match i){display:none}
+:is([data-theme=vivid],[data-theme=index]) .hero{background:none;color:var(--ink);box-shadow:none;border-radius:0;padding:0;overflow:visible}
+:is([data-theme=vivid],[data-theme=index]) .hero .sub{opacity:1;color:var(--ink3)}
+:is([data-theme=vivid],[data-theme=index]) .tiles button{backdrop-filter:none;-webkit-backdrop-filter:none}
+:is([data-theme=vivid],[data-theme=index]) .tiles span{opacity:1}
+:is([data-theme=vivid],[data-theme=index]) .title small{font-weight:400;font-size:14px;color:var(--ink2)}
+:is([data-theme=vivid],[data-theme=index]) .grp-label{text-transform:none;letter-spacing:0;font-size:14px}
+:is([data-theme=vivid],[data-theme=index]) .d-abs{opacity:1}
+:is([data-theme=vivid],[data-theme=index]) .side .nav.on .badge{color:inherit}
+:is([data-theme=vivid],[data-theme=index]) .metric svg.spark{top:36px;bottom:auto;height:22px;width:34%}
+:is([data-theme=vivid],[data-theme=index]) .datebox .m{text-transform:none;letter-spacing:0;font-size:12px}
 
 /* Vivid: each paper is a solid block of its colour */
 :root[data-theme=vivid]{
@@ -763,57 +777,6 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=vivid] :is(.sheet.card-bg,.detail-pane) .d-actions .btn.primary{background:color-mix(in srgb,var(--tc,var(--accent)) var(--deep),#000);color:#fff}
 [data-theme=vivid] .side .nav,[data-theme=vivid] .side .topic{border-radius:999px;padding-left:14px;padding-right:14px} [data-theme=vivid] .side .nav.on{background:var(--ink);color:var(--bg)} [data-theme=vivid] .side .nav.on svg{color:var(--bg)}
 
-/* Highlighter: a white page where each title is marked with the pen of its topic */
-:root[data-theme=marker]{
-  --bg:#FFFFFF; --side:#F7F8F8; --card:#FFFFFF; --raised:#FFFFFF;
-  --ink:#1D2023; --ink2:#454B50; --ink3:#5F666C; --hair:rgba(29,32,35,.13); --line:rgba(29,32,35,.17); --fill:#F1F3F4;
-  --accent:#1F5FBF; --accent2:#1F5FBF; --accent-ink:#FFFFFF; --accent-soft:#E2EDFC;
-  --warm:#A34A00; --green:#1D7440; --gold:#8A6500; --red:#C2183F; --sh1:none; --sh2:0 14px 44px rgba(29,32,35,.22); --r:12px; --pen:27%;
-  --sans:"IBM Plex Sans",-apple-system,system-ui,sans-serif; --display:"Source Serif 4","New York",Georgia,serif; --serif:"Source Serif 4","New York",Georgia,serif;
-}
-@media (prefers-color-scheme:dark){:root[data-theme=marker]{
-  --bg:#17191C; --side:#1D2024; --card:#17191C; --raised:#3A4047;
-  --ink:#F0F1F2; --ink2:#C3C8CC; --ink3:#9FA6AC; --hair:rgba(240,241,242,.14); --line:rgba(240,241,242,.18); --fill:#24282C;
-  --accent:#8FBCFF; --accent2:#8FBCFF; --accent-ink:#0D1B30; --accent-soft:#22344F;
-  --warm:#F5A76C; --green:#80D49B; --gold:#E9C160; --red:#FF8FA5; --sh2:0 14px 44px rgba(0,0,0,.6); --pen:58%;
-}}
-[data-theme=marker] .title h1{font:600 37px/1.08 var(--serif);letter-spacing:-.015em}
-[data-theme=marker] h2.sec{font:600 25px/1.15 var(--serif);letter-spacing:-.01em;margin:44px 0 2px}
-[data-theme=marker] h2.sec button{font:500 14px var(--sans)} [data-theme=marker] h2.sec+.carousel{margin-top:10px}
-[data-theme=marker] .hero .lead{font:400 21px/1.4 var(--serif);letter-spacing:0;max-width:none}
-[data-theme=marker] .tiles{margin-top:16px;gap:14px}
-[data-theme=marker] .tiles button,[data-theme=marker] .tiles button:hover{background:none;color:var(--ink);padding:4px 0;border-radius:0}
-[data-theme=marker] .tiles b{display:inline-block;font:600 40px/1.02 var(--serif);padding:0 10px 0 6px;margin-left:-2px;border-radius:7px 3px 8px 4px;background:linear-gradient(color-mix(in srgb,var(--tp) var(--pen),transparent),color-mix(in srgb,var(--tp) var(--pen),transparent)) 0 60%/100% 74% no-repeat}
-[data-theme=marker] .tiles button:nth-child(1){--tp:#00A08F} [data-theme=marker] .tiles button:nth-child(2){--tp:#E0245E} [data-theme=marker] .tiles button:nth-child(3){--tp:#E0A000}
-[data-theme=marker] .tiles span{display:block;font-size:14px;margin-top:3px}
-[data-theme=marker] .metrics{gap:8px} [data-theme=marker] .metric{background:var(--fill)} [data-theme=marker] .metric .v{font:600 27px/1.1 var(--serif)}
-[data-theme=marker] .list{background:none;border-radius:0;overflow:visible}
-[data-theme=marker] .row{padding:16px 2px;border-radius:0}
-[data-theme=marker] .row+.row::before{display:none}
-[data-theme=marker] .row.sel{background:var(--fill);box-shadow:-10px 0 0 var(--fill),10px 0 0 var(--fill)}
-[data-theme=marker] .fresh .row:not(.sel):not(.cur){background:var(--bg)}
-[data-theme=marker] .row .t{font:600 19px/1.52 var(--serif);letter-spacing:-.003em;padding-left:3px}
-[data-theme=marker] .row[style*="--tc"] .tt{background:color-mix(in srgb,var(--tc) var(--pen),transparent);border-radius:5px 2px 6px 3px;padding:.05em .16em .1em;margin-left:-.16em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-[data-theme=marker] .row[data-read] .tt{background:color-mix(in srgb,var(--tc) 11%,transparent)}
-[data-theme=marker] .row .a{font-size:13.5px;margin-top:6px}
-[data-theme=marker] .row .meta{font-size:13px;margin-bottom:5px;color:var(--ink2)}
-[data-theme=marker] .row .meta .tn{display:block;flex:0 1 auto;max-width:60%;min-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
-[data-theme=marker] .row .meta .src{flex:1 1 0}
-[data-theme=marker] .match{color:var(--ink);font-size:13px}
-[data-theme=marker] .bars div{background:color-mix(in srgb,#00A08F 30%,var(--fill))} [data-theme=marker] .bars div.cur{background:#00A08F}
-[data-theme=marker] .chartcard{background:var(--fill)}
-[data-theme=marker] .evcard{background:var(--fill)} [data-theme=marker] .evcard .n{font:600 18px/1.25 var(--serif)}
-[data-theme=marker] .datebox{background:color-mix(in srgb,#E0A000 var(--pen),var(--bg));border-radius:9px 5px 10px 6px} [data-theme=marker] .datebox .m,[data-theme=marker] .datebox .m[style]{color:var(--ink)!important} [data-theme=marker] .datebox .d{font-family:var(--serif)}
-[data-theme=marker] .chip{background:var(--fill)} [data-theme=marker] .chip.on{background:var(--ink)}
-[data-theme=marker] .searchbox,[data-theme=marker] .grp{background:var(--fill)} [data-theme=marker] .grp .seg,[data-theme=marker] .grp .tag:not(.on):not(.mine){background:var(--bg)}
-[data-theme=marker] .d-title{font:600 27px/1.46 var(--serif);letter-spacing:-.005em}
-[data-theme=marker] .d-title .tt{background:color-mix(in srgb,var(--tc,transparent) var(--pen),transparent);border-radius:6px 3px 7px 4px;padding:.03em .16em .08em;margin-left:-.1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-[data-theme=marker] .d-abs{font-size:17px;line-height:1.62}
-[data-theme=marker] .d-abs.none{font-size:15px}
-[data-theme=marker] .btn.primary{background:var(--ink);color:var(--bg)}
-[data-theme=marker] .brand{font:600 24px var(--serif)}
-[data-theme=marker] .side .nav.on{background:var(--ink);color:var(--bg)} [data-theme=marker] .side .nav.on svg{color:var(--bg)}
-
 /* Index: filing cards, with the symbol of the topic on a coloured tab */
 :root[data-theme=index]{
   --bg:#E4E9F4; --side:#D7DEED; --card:#FFFFFF; --raised:#FFFFFF;
@@ -857,16 +820,80 @@ select.field{border:0;background:none;font-size:15px;color:var(--accent);font-we
 [data-theme=index] .detail-pane{border-top:10px solid color-mix(in srgb,var(--tc,var(--accent)) var(--deep),#000)}
 [data-theme=index] .sheet.card-bg .row{background:var(--fill);box-shadow:none}
 
+/* a paper just archived or read stays for a moment as a thin row, to be brought back */
+.row.gone{align-items:center;padding-top:9px!important;padding-bottom:9px!important;min-height:0!important}
+.row.gone .t{-webkit-line-clamp:1!important;font-size:14px!important;font-weight:400!important;color:var(--ink2)}
+.row.gone .link{flex:none;font-weight:600;padding:6px 0}
+.hidlink{text-align:center;margin:18px 0 0}
+
+/* the main colour and the background of a theme */
+.swl{font-size:15px;font-weight:600}
+.sws{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 4px;padding:0 4px}
+.sw{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);padding:0;cursor:pointer;background:var(--c);flex:none}
+.sw.on{outline:3px solid var(--accent);outline-offset:3px}
+.sw.auto{background:linear-gradient(115deg,#fff 50%,#17171B 50%)}
+.sw.any{background:conic-gradient(#E5386D,#FFB000,#4CAF50,#00A0C8,#6A5CFF,#E5386D);display:block}
+.sw.any.on::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c);border:2px solid #fff;pointer-events:none}
+.sw.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+
 /* choosing a theme */
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .themes button{border:2px solid var(--hair);background:none;color:var(--ink);border-radius:10px;padding:8px;text-align:left;cursor:pointer;font-size:14px;line-height:1.3;display:flex;flex-direction:column}
 .themes button.on{border-color:var(--accent)}
 .themes .pv{align-self:stretch;flex:none}
 .themes b{display:block;margin-top:7px} .themes small{display:block;font-size:12.5px;color:var(--ink2)}
-[data-theme=bold] .themes button{font-size:17px;border-radius:18px} [data-theme=bold] .themes small{font-size:15px} [data-theme=bold] .themes button.on{outline:3px solid var(--accent)}
+[data-theme^=bold] .themes button{font-size:17px;border-radius:18px} [data-theme^=bold] .themes small{font-size:15px} [data-theme^=bold] .themes button.on{outline:3px solid var(--accent)}
 .pv{display:block;height:58px;border-radius:6px;padding:8px 9px;overflow:hidden;border:1px solid var(--hair)}
 .pv i{display:block;font-style:normal}
 </style>
+<script>
+/* The colours chosen for each theme: a main colour (c) and a background (bg). Everything else is
+   worked out from them, always dark or light enough to read. A chosen background decides between
+   the light and the dark version of the theme; "auto" follows the device. */
+const LOOK=(()=>{
+  const root=document.documentElement, night=matchMedia("(prefers-color-scheme:dark)"), HEX=/^#[0-9a-f]{6}$/i;
+  const rules=[...document.styleSheets].flatMap(s=>{ try{ return [...s.cssRules] }catch(_){ return [] } }).filter(r=>r.media&&/prefers-color-scheme/.test(r.media.mediaText));
+  const START={index:{bg:"#000000"}}; // what a theme has before you choose
+  const VARS=["bg","side","card","fill","raised","ink2","ink3","accent","accent2","accent-ink","accent-soft","mark","mark-ink","hero","hero-sh"];
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), hex=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+  const mix=(a,b,k)=>hex(rgb(a).map((v,i)=>v+(rgb(b)[i]-v)*k));
+  const lum=h=>{ const f=rgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4); return .2126*f[0]+.7152*f[1]+.0722*f[2] };
+  const contrast=(a,b)=>{ const x=lum(a), y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05) };
+  const inkOn=c=>contrast(c,"#FFFFFF")>=4.5?"#FFFFFF":"#0A0A0A";
+  const all=()=>{ try{ return JSON.parse(localStorage.getItem("lume.look"))||{} }catch(_){ return {} } };
+  const of=th=>({...START[th],...all()[th]});
+  // on a background in between no text is easy to read: it moves to the nearest end
+  const plain=h=>{ const dark=lum(h)<.18, to=dark?"#000000":"#FFFFFF"; let c=h; for(let k=.05;k<=1&&(dark?lum(c)>.025:lum(c)<.78);k+=.05) c=mix(h,to,k); return c };
+  const readable=(c,bgs,min=4.6)=>{ const to=lum(bgs[0])<.18?"#FFFFFF":"#000000"; let o=c; for(let k=.05;k<=1&&bgs.some(b=>contrast(o,b)<min);k+=.05) o=mix(c,to,k); return o };
+  function paint(){
+    const th=root.dataset.theme, l=of(th), own=HEX.test(l.bg||"")?plain(l.bg):"", dark=own?lum(own)<.18:night.matches;
+    for(const r of rules) r.media.mediaText=own?(dark?"all":"not all"):"(prefers-color-scheme:dark)";
+    root.style.colorScheme=own?(dark?"dark":"light"):"";
+    for(const v of VARS) root.style.removeProperty("--"+v);
+    const now=getComputedStyle(root), get=v=>now.getPropertyValue("--"+v).trim(), set=(v,x)=>root.style.setProperty("--"+v,x), solid=v=>HEX.test(get(v)), bold=/^bold/.test(th);
+    if(own){
+      const flat=get("card").toLowerCase()===get("bg").toLowerCase(), ink=get("ink"), fill=solid("fill");
+      set("bg",own); set("side",mix(own,ink,dark?.06:.045));
+      set("card",flat?own:dark?mix(own,"#FFFFFF",.12):lum(own)>.93?mix(own,ink,.045):mix(own,"#FFFFFF",.8));
+      if(fill) set("fill",mix(own,ink,dark?.13:.06));
+      if(!bold) set("raised",dark?mix(own,"#FFFFFF",.27):"#FFFFFF");
+      for(const v of ["ink2","ink3"]) if(solid(v)) set(v,readable(get(v),["bg","card","fill"].filter(solid).map(get)));
+    }
+    if(HEX.test(l.c||"")){
+      const a=readable(l.c,["bg","card","fill"].filter(solid).map(get),5.4);
+      set("accent",a); set("accent2",a); set("accent-ink",inkOn(a)); set("accent-soft",`color-mix(in srgb,${a} 11%,${get("bg")})`);
+      if(bold){ set("mark",l.c); set("mark-ink",inkOn(l.c)); set("raised",l.c) }
+      if(th==="classic"){ const h=readable(l.c,["#FFFFFF"],5); set("hero",`linear-gradient(125deg,${h},${mix(h,"#000000",.35)})`); set("hero-sh","none") }
+    }
+    // the strip behind the clock takes the background of the theme
+    const bg=get("bg"); if(bg) document.querySelectorAll("meta[name=theme-color]").forEach(m=>m.content=bg);
+  }
+  function choose(th,k,v){ const a=all(); a[th]={...a[th]}; if(v) a[th][k]=v; else delete a[th][k]; try{ localStorage.setItem("lume.look",JSON.stringify(a)) }catch(_){} paint() }
+  night.addEventListener("change",()=>setTimeout(paint,50));
+  paint();
+  return {of,paint,choose};
+})();
+</script>
 </head>
 <body>
 <div class="app">
@@ -909,25 +936,33 @@ const HUES=["#4F46E5","#0EA5E9","#10B981","#F59E0B","#EF4444","#EC4899","#8B5CF6
 const HUES_ED=["#A23B1E","#3F6B45","#2F5D7C","#A07A1F","#6E4B7E","#7A5C3E","#B5651D","#4F6D6A","#8A4F5C","#55663A","#3E5A8A","#8C6A2F"];
 const colorOf=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; const th=document.documentElement.dataset.theme;
   // the themes made of colour give your topics different ones, in the order they have in Settings
-  if(["colour","vivid","marker","index"].includes(th)){ const i=[...activeTopics()].indexOf(s); return HUES_FLAME[(i<0?h:i)%HUES_FLAME.length] }
+  if(["colour","vivid","index","boldcards"].includes(th)){ const i=[...activeTopics()].indexOf(s); return HUES_FLAME[(i<0?h:i)%HUES_FLAME.length] }
   const P=th==="classic"?HUES:HUES_ED; return P[h%P.length] };
-// lithium, copper, sodium, potassium, caesium, calcium, barium, rubidium, lead, boron, strontium, indium
-const HUES_FLAME=["#C81D4E","#00857A","#B07A00","#7B4FC0","#2467C4","#CF4F17","#5C8A14","#A5307C","#3F7389","#1F8A45","#9E1F2B","#4549C4"];
-const THEMES=[["editorial","Editorial",L("Like a newspaper","Como um jornal"),"#F6F3EC","#1C1B18","#A23B1E","600 17px 'Source Serif 4',serif"],
-  ["classic",L("Classic","Clássico"),L("Cards, like other iPhone apps","Cartões, como outras apps do iPhone"),"#F4F4F7","#16161A","#4F46E5","700 16px -apple-system,sans-serif"],
-  ["bold",L("Bold","Nítido"),L("Large type, high contrast","Letra grande, muito contraste"),"#FFFFFF","#0A0A0A","#FFD83D","700 21px 'Atkinson Hyperlegible',sans-serif"],
-  ["colour",L("Colour","Cores"),L("A colour for each topic","Uma cor para cada tema"),"#E8EDEF","#16262D","#00857A","800 17px 'Schibsted Grotesk',sans-serif"],
-  ["vivid",L("Vivid","Vivo"),L("Papers as solid blocks of colour","Artigos em blocos de cor cheia"),"#FFFFFF","#1B1A2B","","700 17px 'Rubik',sans-serif"],
-  ["marker",L("Highlighter","Marcador"),L("Titles marked with a pen","Títulos realçados a marcador"),"#FFFFFF","#1D2023","","600 17px 'Source Serif 4',serif"],
-  ["index",L("Index","Fichas"),L("Cards with a coloured tab","Fichas com separador de cor"),"#E4E9F4","#1A2340","","600 15px 'IBM Plex Sans',sans-serif"]];
+// caesium, copper, sodium, potassium, calcium, barium, rubidium, lead, boron, lithium, strontium, indium
+const HUES_FLAME=["#2467C4","#00857A","#B07A00","#7B4FC0","#CF4F17","#5C8A14","#A5307C","#3F7389","#1F8A45","#C81D4E","#9E1F2B","#4549C4"];
+const THEMES=[["editorial","Editorial",L("Like a newspaper","Como um jornal"),"#F6F3EC","#1C1B18","#A23B1E","600 17px 'Source Serif 4',serif","#A23B1E"],
+  ["classic",L("Classic","Clássico"),L("Cards, like other iPhone apps","Cartões, como outras apps do iPhone"),"#F4F4F7","#16161A","#4F46E5","700 16px -apple-system,sans-serif","#4F46E5"],
+  ["bold",L("Bold","Nítido"),L("Large type, high contrast","Letra grande, muito contraste"),"#FFFFFF","#0A0A0A","#FFD83D","700 21px 'Atkinson Hyperlegible',sans-serif","#FFD83D"],
+  ["boldcards",L("Bold cards","Nítido com fichas"),L("Bold, with a coloured tab for each topic","O Nítido, com um separador de cor por tema"),"#FFFFFF","#0A0A0A","#FFD83D","700 19px 'Atkinson Hyperlegible',sans-serif","#FFD83D"],
+  ["colour",L("Colour","Cores"),L("A colour for each topic","Uma cor para cada tema"),"#E8EDEF","#16262D","#00857A","800 17px 'Schibsted Grotesk',sans-serif","#B81645"],
+  ["vivid",L("Vivid","Vivo"),L("Papers as solid blocks of colour","Artigos em blocos de cor cheia"),"#FFFFFF","#1B1A2B","","700 17px 'Rubik',sans-serif","#3D3BD6"],
+  ["index",L("Index","Fichas"),L("Cards with a coloured tab","Fichas com separador de cor"),"#000000","#EDF0FA","","600 15px 'IBM Plex Sans',sans-serif","#9DB2FF"]].sort((a,b)=>a[1].localeCompare(b[1],LOC));
 const curTheme=()=>THEMES.some(t=>t[0]===document.documentElement.dataset.theme)?document.documentElement.dataset.theme:"editorial";
 function themePicker(){
   const bar=(c,w,h=4)=>`<i style="background:${c};width:${w}%;height:${h}px;margin-top:5px;border-radius:2px"></i>`;
-  return `<div class="themes">${THEMES.map(([id,n,d,bg,ink,ac,font])=>`<button data-theme-set="${id}" class="${curTheme()===id?"on":""}" aria-pressed="${curTheme()===id}"><span class="pv" aria-hidden="true" style="background:${bg};color:${ink}"><i style="font:${font};line-height:1.1">Lume</i>${id==="bold"?bar(ac,100,14):id==="colour"?`<i style="display:flex;gap:4px;margin-top:6px">${["#00857A","#C81D4E","#B07A00"].map(c=>`<i style="flex:1;height:15px;border-radius:4px;background:${c}"></i>`).join("")}</i>`:id==="vivid"?["#00796D","#B81645"].map(c=>`<i style="height:12px;margin-top:4px;border-radius:6px;background:${c}"></i>`).join(""):id==="marker"?[["#00A08F",88],["#E0245E",62]].map(([c,w])=>`<i style="height:9px;width:${w}%;margin-top:5px;border-radius:3px;background:color-mix(in srgb,${c} 32%,#fff);padding:3.5px 4px"><i style="height:2px;background:${ink}"></i></i>`).join(""):id==="index"?["#00796D","#B81645"].map(c=>`<i style="height:11px;margin-top:4px;border-radius:3px;background:linear-gradient(90deg,${c} 16px,#fff 16px)"></i>`).join(""):bar(ac,40)+bar(ink,78)}</span><b>${n}</b><small>${d}</small></button>`).join("")}</div>`;
+  return `<div class="themes">${THEMES.map(([id,n,d,bg,ink,ac,font])=>`<button data-theme-set="${id}" class="${curTheme()===id?"on":""}" aria-pressed="${curTheme()===id}"><span class="pv" aria-hidden="true" style="background:${bg};color:${ink}"><i style="font:${font};line-height:1.1">Lume</i>${id==="bold"?bar(ac,100,14):id==="colour"?`<i style="display:flex;gap:4px;margin-top:6px">${["#00857A","#C81D4E","#B07A00"].map(c=>`<i style="flex:1;height:15px;border-radius:4px;background:${c}"></i>`).join("")}</i>`:id==="vivid"?["#00796D","#B81645"].map(c=>`<i style="height:12px;margin-top:4px;border-radius:6px;background:${c}"></i>`).join(""):id==="index"||id==="boldcards"?["#2467C4","#00857A"].map(c=>`<i style="height:11px;margin-top:4px;border-radius:${id==="index"?3:6}px;background:linear-gradient(90deg,${c} 16px,${id==="index"?"#1F2124":"#ECECE8"} 16px)"></i>`).join(""):bar(ac,40)+bar(ink,78)}</span><b>${n}</b><small>${d}</small></button>`).join("")}</div>`;
 }
-// the strip behind the clock takes the background of the theme
-function paintBar(){ const c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); if(c) document.querySelectorAll("meta[name=theme-color]").forEach(m=>m.content=c) }
-document.documentElement.dataset.theme=curTheme(); paintBar(); matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>setTimeout(paintBar,50));
+/* the main colour and the background of the theme in use */
+const MAINS=["#FFD83D","#FF8A3D","#E5386D","#8B5CF6","#2F6BFF","#00A08F","#4CAF50"];
+const GROUNDS=["#FFFFFF","#F8F1E3","#ECEEF0","#E3ECF8","#E6F1E8","#F9E9EC","#000000","#1C1E22","#0F1830","#0E1F1A"];
+function lookPicker(){
+  const th=curTheme(), l=LOOK.of(th), own=(THEMES.find(t=>t[0]===th)||[])[7], eq=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
+  const line=(k,first,opts,cur)=>{ const v=cur||"", any=/^#/.test(v)&&!opts.some(c=>eq(c,v));
+    return `<div class="sws">${first}${opts.map(c=>`<button class="sw ${eq(c,v)?"on":""}" style="--c:${c}" data-look="${k}" data-c="${c}" aria-label="${c}" aria-pressed="${eq(c,v)}"></button>`).join("")}<label class="sw any ${any?"on":""}" style="--c:${any?esc(v):"transparent"}" title="${L("Any colour","Qualquer cor")}"><input type="color" data-look="${k}" value="${any?esc(v):opts[k==="c"?4:3]}" aria-label="${L("Any colour","Qualquer cor")}"></label></div>` };
+  return `<div class="item"><span class="swl">${L("Main colour","Cor principal")}</span>${line("c",`<button class="sw ${l.c?"":"on"}" style="--c:${own}" data-look="c" data-c="" title="${L("The colour of the theme","A cor do tema")}" aria-label="${L("The colour of the theme","A cor do tema")}" aria-pressed="${!l.c}"></button>`,MAINS.filter(c=>!eq(c,own)),l.c)}</div>
+    <div class="item"><span class="swl">${L("Background","Cor de fundo")}</span>${line("bg",`<button class="sw auto ${/^#/.test(l.bg||"")?"":"on"}" data-look="bg" data-c="auto" title="${L("Automatic","Automática")}" aria-label="${L("Automatic: light by day, dark by night, like the device","Automática: clara ou escura, como o aparelho")}" aria-pressed="${!/^#/.test(l.bg||"")}"></button>`,GROUNDS,l.bg)}</div>`;
+}
+document.documentElement.dataset.theme=curTheme(); LOOK.paint();
 
 /* ---------- local state ---------- */
 const LS={get(k,d){try{const v=localStorage.getItem("lume."+k);return v==null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem("lume."+k,JSON.stringify(v))}catch(_){}}};
@@ -1076,7 +1111,20 @@ async function morningSearch(){
 let makeScorer=null, SCORER=null;
 import("./scripts/score.mjs").then(m=>{ makeScorer=m.makeScorer; rescore(); render() }).catch(()=>{});
 const fbList=k=>(config&&config[k])||[];
+/* one topic for each paper, which gives its colour and symbol. Citations and the reading list
+   come without topics: their words say which one is closest (scripts/topics.mjs). */
+let makeTopicOf=null, guessTopic=null; const TOPIC_OF=new Map(), RELATED="Related to your work", NO_TOPIC="#5F6F7C";
+import("./scripts/topics.mjs").then(m=>{ makeTopicOf=m.makeTopicOf; TOPIC_OF.clear(); render() }).catch(()=>{});
+function topicOf(x){
+  if(TOPIC_OF.has(x.id)) return TOPIC_OF.get(x.id);
+  const own=x.topics||((feed.papers||[]).find(p=>p.id===x.id)||{}).topics||[], T=own.filter(t=>t!==RELATED);
+  if(!guessTopic&&makeTopicOf&&feed.papers) guessTopic=makeTopicOf(feed.papers,[...activeTopics()].filter(t=>t!==RELATED&&!isFollow(t)));
+  const t=T.find(isFollow)||(T.length===1?T[0]:guessTopic?guessTopic(x,T.length?T:undefined):T[0])||own[0]||"";
+  TOPIC_OF.set(x.id,t); return t;
+}
+const topicColor=x=>{ const t=topicOf(x); return t?colorOf(t):NO_TOPIC };
 function rescore(){
+  TOPIC_OF.clear(); guessTopic=null;
   if(!makeScorer||!feed.papers) return;
   const D=feed.profileDocs||{}, P=feed.papers, all=new Map([...(D.like||[]),...(D.dislike||[]),...P].map(x=>[x.id,x]));
   const pick=k=>fbList(k).map(id=>all.get(id)).filter(Boolean);
@@ -1089,13 +1137,14 @@ const TOREAD=50; // a paper needs this match to be suggested in "To read" on Tod
 const followedPaper=t=>((config&&config.follow)||[]).find(f=>f.name===t&&/^W\d+$/.test(f.id));
 const topicName=t=>t==="Related to your work"?L(t,"Próximo do teu trabalho"):followedPaper(t)?L("Cites ","Cita ")+(t.length>42?t.slice(0,41).trim()+"…":t):t;
 const byDate=(a,b)=>(b.date||"").localeCompare(a.date||"")||b.found-a.found;
-const papers=()=>(feed.papers||[]).filter(p=>!S.hidden[p.id]&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
+const stays=(x,all)=>!marked("hidden",x)||!!all&&GONE.has(x.id);
+const papers=all=>(feed.papers||[]).filter(p=>stays(p,all)&&(!config||!(p.topics||[]).length||(p.topics||[]).some(t=>activeTopics().has(t)))).sort(F.sort==="relevance"?(a,b)=>(b.score??-1)-(a.score??-1)||byDate(a,b):byDate);
 const matchBar=x=>x.score==null?"":`<span class="match" title="${L("Match with your work","Proximidade ao teu trabalho")}"><i><b style="width:${x.score}%"></b></i>${x.score}%</span>`;
-const cites=()=>(feed.citations||[]).filter(c=>!marked("hidden",c)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+const cites=all=>(feed.citations||[]).filter(c=>stays(c,all)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 /* citations are listed by date of publication, and a new one can be months old: those you have not
    opened yet come first, for two weeks at most */
-const freshCites=()=>cites().filter(c=>!c.self&&!c.baseline&&(!marked("read",c)||readNow.has(c.id))&&c.found>Date.now()-14*864e5).sort((a,b)=>b.found-a.found);
-const events=()=>(feed.events||[]).filter(e=>!S.hidden[e.id]&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
+const freshCites=all=>cites(all).filter(c=>!c.self&&!c.baseline&&(!marked("read",c)||readNow.has(c.id))&&c.found>Date.now()-14*864e5).sort((a,b)=>b.found-a.found);
+const events=all=>(feed.events||[]).filter(e=>stays(e,all)&&(e.end||e.start||e.deadline||"9")>=today()).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9"));
 const byId=id=>[...(feed.papers||[]),...(feed.citations||[]),...(feed.events||[]),...LIB,...FOUND,...(feed.myWorks||[])].find(x=>x.id===id);
 let FOUND=[]; // search results
 const isSaved=x=>(feed.events||[]).includes(x)?!!S.saved[x.id]:inLib(x.id);
@@ -1150,18 +1199,31 @@ const secIcon=k=>`<span class="si">${I[k]}</span>`;
 const TABS=[["hoje",L("Today","Hoje")],["artigos",L("Papers","Artigos")],["citacoes",L("Citations","Citações")],["eventos",L("Events","Eventos")],["lista",L("Reading","Leitura")]];
 const SOURCES={wikicfp:"WikiCFP",cecam:"CECAM",confident:"ConfIDent",curated:L("Lume's list","Lista da Lume"),euchems:"EuChemS",worldwide:"World Wide"};
 
+/* what you just archived (or marked as read in your list) keeps its place as a thin row until you
+   leave the page, so the same swipe, or Restore, undoes it. GONE: id -> what to put back */
+const GONE=new Map();
+const isGone=x=>GONE.has(x.id)&&(GONE.get(x.id).lib?LIB.includes(x)&&!!x.done:!LIB.includes(x)&&marked("hidden",x));
+function goneRow(x){ const g=GONE.get(x.id); return `<div class="row gone" data-id="${esc(x.id)}" ${g.lib?"data-lib":""}><div class="body"><div class="t">${g.lib?L("Read","Lido"):L("Archived","Arquivado")}: ${esc(x.acronym||x.title)}</div></div><button class="link" data-a="ungone" data-w="${esc(x.id)}">${L("Restore","Repor")}</button></div>` }
+/* archives or restores; in the reading list, marks as read or unread */
+function putAway(id,lib){
+  const x=lib?libItem(id):byId(id); if(!x) return;
+  if(lib){ if(x.done) GONE.delete(id); else GONE.set(id,{lib:1}); return act("libdone",id) }
+  if(marked("hidden",x)) return act("hide",id);
+  GONE.set(id,{saved:S.saved[id]}); act("hide",id);
+}
 /* ---------- pieces ---------- */
 const linkOf=x=>x.doi?"https://doi.org/"+x.doi:(x.url||(x.id&&/^W\d+$/.test(x.id)?"https://openalex.org/"+x.id:""));
 function row(x){
   const k=kindOf(x);
-  if(k==="event") return eventRow(x);
-  const c=k==="paper"||k==="saved"?colorOf((x.topics||[])[0]||""):"var(--warm)";
+  if(k==="event") return isGone(x)?goneRow(x):eventRow(x);
+  if(isGone(x)) return goneRow(x);
+  const tp=topicOf(x), c=k==="cite"?"var(--warm)":topicColor(x);
   const note=k==="cite"&&(x.cited||[]).length?`<div class="note">${L("Cites","Cita")} <i>${esc(x.cited[0].title)}</i>${x.cited.length>1?L(` and ${x.cited.length-1} more`,` e mais ${x.cited.length-1}`):""}</div>`:"";
-  return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}" ${unread(x)?"":"data-read "}style="--tc:${k==="cite"?"var(--t2,var(--accent))":c}">
+  return `<div class="row ${selected===x.id?"sel":""}" data-id="${esc(x.id)}" ${unread(x)?"":"data-read "}${LIB.includes(x)?"data-lib ":""}style="--tc:${topicColor(x)}">
     <span class="lead-dot" style="background:${unread(x)?c:"transparent"}"></span>
     <div class="body">
-      <div class="meta">${k==="paper"&&(x.topics||[])[0]?tIcon(x.topics[0],isFollow(x.topics[0]))+`<span class="tn">${esc(topicName(x.topics[0]))}</span>`:`<span class="ti tq">${k==="cite"?I.citacoes:I.lib}</span>`}<span class="src">${esc([[x.venue,x.ver?"v"+x.ver:""].filter(Boolean).join(" "),shortDate(x.date)].filter(Boolean).join(" · "))}</span>${retPill(x.id)}${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
-      <div class="t"><span class="tt">${esc(x.title)}</span></div>
+      <div class="meta">${k==="paper"&&tp?tIcon(tp,isFollow(tp))+`<span class="tn">${esc(topicName(tp))}</span>`:tp?tIcon(tp,isFollow(tp)).replace('class="ti"','class="ti tq"'):`<span class="ti tq" style="color:${NO_TOPIC}">${k==="cite"?I.citacoes:I.lib}</span>`}<span class="src">${esc([[x.venue,x.ver?"v"+x.ver:""].filter(Boolean).join(" "),shortDate(x.date)].filter(Boolean).join(" · "))}</span>${retPill(x.id)}${k==="paper"?`<span style="margin-left:auto">${matchBar(x)}</span>`:""}</div>
+      <div class="t">${esc(x.title)}</div>
       <div class="a">${esc(x.authors||"")}</div>${note}${(()=>{const it=view==="lista"&&libItem(x.id); return it&&((it.tags||[]).length||it.note)?`<div class="ltags">${(it.tags||[]).map(t=>`<span>${esc(t)}</span>`).join("")}${it.note?`<span style="border:0;color:var(--ink3)">✎ ${L("note","nota")}</span>`:""}</div>`:""})()}
     </div>
     <div class="trail">${isNew(x)?'<span class="unread" title="${L("New","Novo")}"></span>':""}${inLib(x.id)?`<button class="star bm" data-a="unsave" data-lid="${esc(x.id)}" title="${L("Remove from reading list","Tirar da lista de leitura")}" aria-label="${L("Remove from reading list","Tirar da lista de leitura")}">${I.libOn}</button>`:""}${x.self?'<span class="pill">auto</span>':""}</div>
@@ -1251,14 +1313,14 @@ function vHoje(){
   const dl=events().filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,8);
   if(dl.length) o+=`<h2 class="sec"><span>${secIcon("eventos")}${L("Deadlines coming up","Prazos a fechar")}<span class="sec-n">${dl.length}</span></span><button data-go="eventos">${L("See all","Ver todos")}</button></h2><div class="carousel">${dl.map(e=>`<div class="evcard" data-id="${esc(e.id)}"><div class="top">${datebox(e.start)}<div style="min-width:0"><div class="n">${esc(e.acronym)}</div><div class="w">${esc(e.where||L("Venue TBA","Local por anunciar"))}</div></div></div><div class="full">${esc(e.name)}</div>${deadlinePill(e)}</div>`).join("")}</div>`;
   // the closest unread papers, whatever the sort order chosen in Papers
-  const toRead=papers().filter(p=>unread(p)&&(p.score==null||p.score>=TOREAD||(p.follow||[]).length)).sort((a,b)=>(b.score??0)-(a.score??0)).slice(0,5);
-  o+=`<h2 class="sec"><span>${secIcon("artigos")}${L("To read","Para ler")}${toRead.length?`<span class="sec-n">${toRead.length}</span>`:""}</span><button data-go="artigos">${L("See all","Ver todos")}</button></h2>`;
+  const toRead=papers(true).filter(p=>unread(p)&&(p.score==null||p.score>=TOREAD||(p.follow||[]).length)).sort((a,b)=>(b.score??0)-(a.score??0)).slice(0,5);
+  o+=`<h2 class="sec"><span>${secIcon("artigos")}${L("To read","Para ler")}${toRead.length?`<span class="sec-n">${toRead.filter(p=>!GONE.has(p.id)).length}</span>`:""}</span><button data-go="artigos">${L("See all","Ver todos")}</button></h2>`;
   o+=toRead.length?list(toRead)+`<p class="hint">${L("Picked by how close each paper is to your own work. Use 👍 and 👎 on a paper to teach Lume what you like.","Escolhidos pela proximidade ao teu trabalho. Usa 👍 e 👎 num artigo para ensinares a Lume do que gostas.")}</p>`:`<p class="hint">${L("Nothing close to your work among this week's unread papers.","Nada próximo do teu trabalho entre os artigos por ler desta semana.")}</p>`;
-  const lc=[...new Set([...freshCites(),...cites().filter(c=>!c.self)])].slice(0,3);
+  const lc=[...new Set([...freshCites(true),...cites(true).filter(c=>!c.self)])].slice(0,3);
   if(lc.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("Cited you","Citaram-te")}</span><button data-go="citacoes">${L("See all","Ver todas")}</button></h2>`+list(lc);
   const pub=(feed.watch||[]).filter(w=>w.done&&daysTo(w.done)>=-30);
   if(pub.length) o+=`<h2 class="sec"><span>${secIcon("check")}${L("Preprints now published","Preprints já publicados")}</span></h2><div class="list">${pub.map(w=>`<a class="row pubbox" ${w.doi?`href="https://doi.org/${esc(w.doi)}" target="_blank" rel="noopener"`:""}><span class="ic">${I.check}</span><div class="body"><div class="t" style="font-size:15px">${esc(w.title)}</div><div class="a">${L("Published in","Publicado em")} ${esc(w.venue||"")}${w.mine?"":` · ${L("watched","seguido")}`}</div></div></a>`).join("")}</div>`;
-  const sv=LIB.filter(x=>!x.done).slice(0,5);
+  const sv=LIB.filter(x=>!x.done||GONE.has(x.id)).slice(0,5);
   if(sv.length) o+=`<h2 class="sec"><span>${secIcon("lib")}${L("Reading list","Para ler depois")}</span><button data-go="lista">${L("See all","Ver todos")}</button></h2>`+list(sv);
   return o+monthLinks()+statusLine();
 }
@@ -1270,18 +1332,18 @@ function activeTopics(){
 }
 function topicCounts(){ const on=activeTopics(), m=new Map(); for(const p of papers()) for(const t of p.topics||[]) if(on.has(t)) m.set(t,(m.get(t)||0)+(unread(p)?1:0)); return m }
 function vArtigos(){
-  let P=papers();
+  let P=papers(true);
   const topics=[...topicCounts().keys()];
   // an alert about a paper you follow opens on the papers that cite it
   if(WANT){ const f=followedPaper((((config||{}).follow||[]).find(f=>f.id===WANT)||{}).name); if(f&&topics.includes(f.name)){ F.topic=f.name; F.artigos="todos"; WANT="" } }
   if(F.topic&&!topics.includes(F.topic)) F.topic="";
   if(F.artigos==="porler") P=P.filter(p=>unread(p)||readNow.has(p.id));
-  if(F.artigos==="arquivo") P=(feed.papers||[]).filter(p=>S.hidden[p.id]);
+  if(F.artigos==="arquivo") P=(feed.papers||[]).filter(p=>marked("hidden",p)&&!GONE.has(p.id));
   if(F.topic) P=P.filter(p=>(p.topics||[]).includes(F.topic));
   let o=titleBlock(F.topic?topicName(F.topic):L("In your topics","Nos teus temas"),L("Papers","Artigos"))+seg("artigos",[["porler",L("To read","Por ler")],["todos",L("All","Todos")],["arquivo",L("Archived","Arquivados")]]);
   if(topics.length>1&&F.artigos!=="arquivo") o+=`<div class="chips topics"><button class="chip ${!F.topic?"on":""}" data-topic="">${L("All","Todos")}</button>${topics.map(t=>`<button class="chip ${F.topic===t?"on":""}" data-topic="${esc(t)}">${tIcon(t,isFollow(t))}${esc(topicName(t))}</button>`).join("")}</div>`;
   if(!P.length) return o+(needsSetup()?empty(I.artigos,L("No topics yet","Sem temas ainda"),L("Choose your topics to get started.","Escolhe os teus temas para começar."),`<button class="btn primary" data-a="settings">${L("Choose topics","Escolher temas")}</button>`):F.artigos==="porler"?empty(I.hoje,L("All read","Leste tudo"),L("New papers arrive here every morning.","Os artigos novos chegam aqui todas as manhãs.")):F.artigos==="arquivo"?empty(I.archive,L("Nothing archived","Nada arquivado"),L("Papers you archive wait here for a while, in case you want them back.","Os artigos que arquivas ficam aqui algum tempo, caso os queiras de volta.")):empty(I.artigos,L("No papers","Sem artigos"),L("There are no papers to show yet.","Ainda não há artigos para mostrar.")));
-  if(F.artigos==="arquivo") return o+`<p class="hint" style="margin:0 4px 10px">${L("Open a paper and tap Restore to bring it back.","Abre um artigo e toca em Repor para o trazeres de volta.")}</p>`+list(P)+statusLine();
+  if(F.artigos==="arquivo") return o+`<p class="hint" style="margin:0 4px 10px">${L("Swipe a paper left again, or open it and tap Restore, to bring it back.","Desliza outra vez um artigo para a esquerda, ou abre-o e toca em Repor, para o trazeres de volta.")}</p>`+list(P)+statusLine();
   o+=`<div class="tools" style="justify-content:space-between"><button class="link" data-a="sort">${F.sort==="relevance"?L("Sorted by relevance","Por relevância"):L("Sorted by date","Por data")} ⇅</button>${F.artigos==="porler"&&P.length>3?`<button class="link" data-a="readall">${L("Mark all as read","Marcar tudo como lido")}</button>`:""}</div>`;
   return o+list(P.slice(0,200))+statusLine();
 }
@@ -1290,8 +1352,8 @@ function vCitacoes(){
   let o=titleBlock(A?A.name:L("Your profile","O teu perfil"),L("Citations","Citações"));
   if(!A) return o+empty(I.citacoes,L("Connect your ORCID","Liga o teu ORCID"),L("See who cites your work and get an alert for every new citation.","Vês quem cita os teus trabalhos e recebes um aviso a cada citação nova."),`<button class="btn primary" data-a="settings">${L("Connect ORCID","Ligar ORCID")}</button>`);
   // first of all, so an alert opens right on them
-  const N=F.citacoes==="quem"?freshCites():[];
-  if(N.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("New, unopened","Novas, por abrir")}<span class="sec-n">${N.length}</span></span></h2><div class="fresh">${list(N)}</div><div style="height:26px"></div>`;
+  const N=F.citacoes==="quem"?freshCites(true):[];
+  if(N.length) o+=`<h2 class="sec"><span>${secIcon("citacoes")}${L("New, unopened","Novas, por abrir")}<span class="sec-n">${N.filter(c=>!GONE.has(c.id)).length}</span></span></h2><div class="fresh">${list(N)}</div><div style="height:26px"></div>`;
   o+=metrics(A);
   const yrs=(A.byYear||[]).slice(-10), max=Math.max(1,...yrs.map(y=>y.cites)), cy=new Date().getFullYear();
   if(yrs.length) o+=`<div class="chartcard"><div class="k">${L("Citations per year","Citações por ano")}</div><div class="bars">${yrs.map(y=>`<div class="${y.year===cy?"cur":""}" style="height:${Math.max(3,y.cites/max*100)}%"><b>${y.cites||""}</b><span>${String(y.year).slice(2)}</span></div>`).join("")}</div></div>`;
@@ -1302,17 +1364,19 @@ function vCitacoes(){
     if(!W.length) return o+empty(I.artigos,L("No works","Sem trabalhos"),L("No works of yours were found in OpenAlex.","Não encontrei trabalhos teus no OpenAlex."));
     return o+retractions(true)+`<p class="hint" style="margin:0 4px 10px">${L("Tap a paper to see who cited it.","Toca num artigo para veres quem o citou.")}</p><div class="list">${W.filter(w=>!fbList("notMine").includes(w.id)).slice(0,150).map(w=>{const d=w.prev==null?0:w.cites-w.prev;return `<div class="row mine ${selected===w.id?"sel":""}" data-id="${esc(w.id)}"><div class="body"><div class="meta"><span class="src">${esc([w.venue,w.year].filter(Boolean).join(" · "))}</span>${retPill(w.id)}</div><div class="t" style="font-size:15px">${esc(w.title)}</div>${w.authors?`<div class="a">${esc(w.authors)}</div>`:""}</div><div class="trail"><span class="pill accent">${fmtN(w.cites)}</span>${d>0?`<span class="pill green">+${d}</span>`:""}</div></div>`}).join("")}</div>`;
   }
-  const C=cites().filter(c=>!N.includes(c));
-  return o+(C.length?list(C.slice(0,200)):N.length?"":empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+statusLine();
+  const C=cites(true).filter(c=>!N.includes(c)), H=(feed.citations||[]).filter(c=>marked("hidden",c)&&!GONE.has(c.id));
+  return o+(C.length?list(C.slice(0,200)):N.length?"":empty(I.citacoes,L("No recent citations","Sem citações recentes"),L("You'll get an alert when one appears.","Avisamos-te quando surgir uma.")))+hiddenList(H)+statusLine();
 }
+/* what you archived, at the end of the page, one tap away */
+const hiddenList=H=>H.length?`<div class="hidlink"><button class="link" data-a="showhid">${F.hid?L("Hide archived","Esconder arquivados"):L(`See archived (${H.length})`,`Ver arquivados (${H.length})`)}</button></div>`+(F.hid?list(H):""):"";
 function vEventos(){
-  let E=events();
+  let E=events(true); const H=(feed.events||[]).filter(e=>S.hidden[e.id]&&!GONE.has(e.id)&&(e.end||e.start||e.deadline||"9")>=today());
   if(F.eventos==="prazos") E=E.filter(e=>e.deadline&&daysTo(e.deadline)>=0).sort((a,b)=>a.deadline.localeCompare(b.deadline));
   if(F.eventos==="guardados") E=E.filter(e=>S.saved[e.id]);
   let o=titleBlock(L("Conferences and workshops","Conferências e workshops"),L("Events","Eventos"))+seg("eventos",[["proximos",L("Upcoming","Próximos")],["prazos",L("Open calls","Com prazo")],["guardados",L("Saved","Guardados")]]);
   if(!(config&&(config.conferenceKeywords||[]).length)) return o+empty(I.eventos,L("No keywords","Sem palavras-chave"),L("Choose keywords to search for conferences.","Escolhe palavras-chave para procurar conferências."),`<button class="btn primary" data-a="settings">${L("Choose","Escolher")}</button>`);
   if(E.length&&F.eventos==="proximos") o+=`<div class="calbox"><span>${isPrivate()?L("Add all of these to your calendar.","Junta-os todos ao teu calendário."):L("Have these in your calendar, always up to date.","Tem-nos no teu calendário, sempre atualizados.")}</span><button class="addbtn" data-a="calsub">${isPrivate()?L("Add all","Adicionar todos"):L("Subscribe","Subscrever")}</button></div>`;
-  if(!E.length) return o+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
+  if(!E.length) return o+hiddenList(H)+empty(I.eventos,L("Nothing yet","Nada por agora"),L("Events in your field will show up here.","Quando surgirem eventos da tua área, aparecem aqui."));
   const add=`<div style="text-align:center;margin:18px 0 0"><button class="btn" data-a="confadd">${L("Add a conference","Adicionar conferência")}</button></div>`;
   const srcs=[...new Set(E.map(e=>SOURCES[e.source||"wikicfp"]||e.source))].join(", ");
   if(F.eventos!=="proximos") return o+list(E)+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
@@ -1320,7 +1384,7 @@ function vEventos(){
   const flush=()=>{ if(chunk.length){ o+=`<div class="month">${cur==="tbd"?L("Date TBA","Data por anunciar"):MONL[+cur.slice(5)-1]+" "+cur.slice(0,4)}</div>`+list(chunk); chunk=[] } };
   for(const e of E){ const k=e.start?e.start.slice(0,7):"tbd"; if(k!==cur){ flush(); cur=k } chunk.push(e) }
   flush();
-  return o+add+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
+  return o+add+hiddenList(H)+`<p class="status">${L("Sources","Fontes")}: ${esc(srcs)}</p>`;
 }
 /* a conference added by hand goes to conferences.json; the daily job reads its site for dates */
 function openConfAdd(){
@@ -1382,7 +1446,7 @@ function vLista(){
   o+=`<div style="height:8px"></div>`+seg("lista",[["porler",L("To read","Por ler")+(LIB.filter(x=>!x.done).length?` (${LIB.filter(x=>!x.done).length})`:"")],["lidos",L("Read","Lidos")]]);
   const tagsAll=[...new Set(LIB.flatMap(x=>x.tags||[]))].sort();
   if(F.libtag&&!tagsAll.includes(F.libtag)) F.libtag="";
-  let items=LIB.filter(x=>(F.lista==="lidos"?x.done:!x.done)&&(!F.libtag||(x.tags||[]).includes(F.libtag)));
+  let items=LIB.filter(x=>(F.lista==="lidos"?x.done&&!GONE.has(x.id):!x.done||GONE.has(x.id))&&(!F.libtag||(x.tags||[]).includes(F.libtag)));
   if(LIB.length) o+=`<div class="tools"><button class="link" data-a="bibtex">${L("Export BibTeX","Exportar BibTeX")}</button></div>`;
   // your sections at a glance: tap one to see only it; "Organise" to reorder, rename or delete
   if(F.libsec&&!LIBSEC.includes(F.libsec)) F.libsec="";
@@ -1583,7 +1647,7 @@ function render(){
   $("#tabbar").innerHTML=TABS.map(([k,l])=>`<button class="${view===k?"on":""}" data-v="${k}">${I[k]}${l}${n[k]?`<span class="badge">${n[k]>99?"99+":n[k]}</span>`:""}</button>`).join("");
   if(wide()) renderPane();
 }
-function go(v){ if(v!==view) kcur=null; view=v; history.replaceState(null,"","#"+v); render(); window.scrollTo({top:0}) }
+function go(v){ GONE.clear(); F.hid=false; if(v!==view) kcur=null; view=v; history.replaceState(null,"","#"+v); render(); window.scrollTo({top:0}) }
 const wide=()=>matchMedia("(min-width:1280px)").matches;
 
 /* ---------- detail ---------- */
@@ -1600,7 +1664,7 @@ function detailHTML(x){
       <div class="d-actions"><a class="btn primary wide" href="${esc(x.url)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Event page","Página do evento")}</a>
         ${x.start||x.deadline?`<button class="btn" data-a="ics">${I.cal}${L("Calendar","Calendário")}</button>`:""}
         <button class="btn" data-a="save">${S.saved[x.id]?I.star+L("Saved","Guardado"):I.starO+L("Save","Guardar")}</button>
-        <button class="btn ${x.start||x.deadline?"wide":""}" data-a="hide">${I.archive}${L("Archive","Arquivar")}</button></div>`;
+        <button class="btn ${x.start||x.deadline?"wide":""}" data-a="hide">${I.archive}${S.hidden[x.id]?L("Restore","Repor"):L("Archive","Arquivar")}</button></div>`;
   }
   // your own paper: the abstract the daily job keeps for the relevance score
   if(k==="mine") x={...x,abs:x.abs||(((feed.profileDocs||{}).mine||[]).find(d=>d.id===x.id)||{}).abs||"",date:x.date||""};
@@ -1611,7 +1675,7 @@ function detailHTML(x){
     x.type==="preprint"?'<span class="pill">Preprint</span>':"",x.type==="review"?`<span class="pill">${L("Review","Revisão")}</span>`:"",x.oa?`<span class="pill green">${L("Open access","Acesso aberto")}</span>`:"",x.self?`<span class="pill">${L("Self-citation","Autocitação")}</span>`:""].join("");
   const liked=fbList("like").includes(x.id), disliked=fbList("dislike").includes(x.id);
   return `${x.img?`<figure class="d-img"><img src="${esc(x.img)}" alt="${L("Graphical abstract","Graphical abstract")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>`:""}<div class="d-kicker">${tags}</div>
-    <h2 class="d-title"><span class="tt">${esc(x.title)}</span></h2>
+    <h2 class="d-title">${esc(x.title)}</h2>
     <div class="d-auth">${authorsHTML(x)}</div>${authorBox(x)}
     <div class="d-venue">${esc([x.venue,x.ver?L("version ","versão ")+x.ver:"",fmtDate(x.date),x.firstDate?L("first version ","primeira versão ")+fmtDate(x.firstDate):"",x.cites?L(pl(x.cites,"citation","citations"),pl(x.cites,"citação","citações")):""].filter(Boolean).join(" · "))}</div>
     ${x.score!=null?`<div style="margin-top:10px">${matchBar(x)} <span style="font-size:12px;color:var(--ink3)">${L("match with your work","proximidade ao teu trabalho")}</span></div>`:""}
@@ -1621,7 +1685,7 @@ function detailHTML(x){
     ${citedBox((feed.citations||[]).find(c=>c.id===x.id)||{})}
     <div class="d-actions">${link?`<a class="btn primary ${pdfOf(x)?"":"wide"}" href="${esc(link)}" target="_blank" rel="noopener" data-a="read">${I.open}${L("Open paper","Abrir artigo")}</a>`:""}${pdfOf(x)?`<a class="btn ${link?"":"wide"}" href="${esc(pdfOf(x))}" target="_blank" rel="noopener" data-a="read">${I.pdf}PDF</a>`:""}
       <button class="btn" data-a="save">${inLib(x.id)?I.libOn+L("In reading list","Na lista"):I.lib+L("Read later","Ler depois")}</button>
-      ${inLib(x.id)&&!byFeed(x.id)?`<button class="btn" data-a="libdone">${I.check}${x.done?L("Mark unread","Marcar por ler"):L("Mark as read","Marcar como lido")}</button>`:`<button class="btn" data-a="hide">${I.archive}${S.hidden[x.id]?L("Restore","Repor"):L("Archive","Arquivar")}</button>`}
+      ${inLib(x.id)&&!byFeed(x.id)?`<button class="btn" data-a="libdone">${I.check}${x.done?L("Mark unread","Marcar por ler"):L("Mark as read","Marcar como lido")}</button>`:`<button class="btn" data-a="hide">${I.archive}${marked("hidden",x)?L("Restore","Repor"):L("Archive","Arquivar")}</button>`}
       ${LS.get("zotero",null)?`<button class="btn" data-a="zotero">${I.zotero}Zotero</button>`:""}
       ${x.doi?`<button class="btn ${LS.get("zotero",null)?"":"wide"}" data-a="copy">${I.copy}${L("Copy DOI","Copiar DOI")}</button>`:""}
       ${x.type==="preprint"?`<button class="btn wide" data-a="watch">${I.bell}${(config.watch||[]).includes(x.id)?L("Watching for the journal version","À espera da versão publicada"):L("Alert me when it's published","Avisar quando for publicado")}</button>`:""}
@@ -1715,7 +1779,7 @@ function refreshDetail(id){ if(wide()&&selected===id) renderPane(); else if($("#
 const byFeed=id=>[...(feed.papers||[]),...(feed.citations||[])].some(x=>x.id===id);
 function renderPane(){ const x=selected&&byId(selected); paintDetail($("#pane"),x); $("#pane").innerHTML=x?`<div class="inner">${detailHTML(x)}</div>`:`<div class="placeholder">${L("Pick a paper or event to read it here.","Escolhe um artigo ou evento para o ler aqui.")}</div>` }
 // the colour of a paper, for the themes that carry it into the open paper
-const paintDetail=(el,x)=>{ const k=x&&kindOf(x); el.style.setProperty("--tc",!x?"var(--accent)":k==="event"?"var(--t3,var(--accent))":k==="cite"||k==="mine"?"var(--t2,var(--accent))":colorOf((x.topics||[])[0]||"")) };
+const paintDetail=(el,x)=>{ const k=x&&kindOf(x); el.style.setProperty("--tc",!x?"var(--accent)":k==="event"?"var(--t3,var(--accent))":k==="mine"?"var(--t2,var(--accent))":topicColor(x)) };
 function sheetDetail(id){ const sh=$("#sheet"); paintDetail(sh,byId(id)); sh.innerHTML=`<div class="grab"></div><div class="sheet-head"><span></span><button class="round" data-close aria-label="${L("Close","Fechar")}">${I.close}</button></div>${detailHTML(byId(id))}` }
 const readNow=new Set(); // read during this visit: stay in "To read" until the next visit
 function openDetail(id){
@@ -1754,7 +1818,7 @@ function act(a,id){
   if(a==="save"&&kindOf(x)==="event"){ S.saved[id]?delete S.saved[id]:S.saved[id]=1; S.read[id]=1; saveS(); toast(S.saved[id]?L("Saved","Guardado"):L("Removed from saved","Removido dos guardados")) }
   else if(a==="save"){ const on=toggleLib(x); S.read[id]=1; saveS(); toast(on?L("Added to your reading list","Adicionado à lista de leitura"):L("Removed from your reading list","Removido da lista de leitura")) }
   if(a==="libdone"){ const it=LIB.find(y=>y.id===id); if(it){ it.done=it.done?0:Date.now(); saveLib(it.done?"Read":"Unread"); toast(it.done?L("Marked as read","Marcado como lido"):L("Back in your list","De volta à lista")) } }
-  if(a==="hide"&&S.hidden[id]){ delete S.hidden[id]; saveS(); toast(L("Restored","Reposto")); render(); if($("#sheet").classList.contains("on")) sheetDetail(id); return }
+  if(a==="hide"&&marked("hidden",x)){ const g=GONE.get(id); for(const i of [id,...(x.alt||[])]) delete S.hidden[i]; if(g&&g.saved) S.saved[id]=g.saved; GONE.delete(id); saveS(); toast(L("Restored","Reposto")); render(); if($("#sheet").classList.contains("on")) sheetDetail(id); return }
   if(a==="hide"){ S.hidden[id]=1; delete S.saved[id]; saveS(); toast(L("Archived","Arquivado")); if(selected===id){ selected=null; if($("#sheet").classList.contains("on")) return closeSheet() } }
   render();
   const sh=$("#sheet"); if(sh.dataset.mode==="detail"&&sh.classList.contains("on")&&!S.hidden[id]) sheetDetail(id);
@@ -1767,12 +1831,14 @@ document.addEventListener("click",e=>{
   if(t.dataset.v==="procurar") return openSearch();
   if(t.dataset.v) return go(t.dataset.v);
   if(t.dataset.go) return go(t.dataset.go);
-  if(t.dataset.k){ F[t.closest(".seg").dataset.f]=t.dataset.k; return render() }
+  if(t.dataset.k){ GONE.clear(); F.hid=false; F[t.closest(".seg").dataset.f]=t.dataset.k; return render() }
   if(t.dataset.topic!==undefined){ F.topic=t.dataset.topic; return render() }
   if(t.dataset.sideTopic!==undefined){ F.topic=F.topic===t.dataset.sideTopic&&view==="artigos"?"":t.dataset.sideTopic; F.artigos="todos"; return go("artigos") }
   const a=t.dataset.a;
   if(a==="settings") return openSettings();
   if(a==="keys") return showKeys();
+  if(a==="ungone"){ e.stopPropagation(); return putAway(t.dataset.w,GONE.has(t.dataset.w)&&!!GONE.get(t.dataset.w).lib) }
+  if(a==="showhid"){ F.hid=!F.hid; return render() }
   if(a==="who"){ F.quem=t.dataset.w; whoOpen=""; return render() }
   if(a==="whoco"){ whoCo=!whoCo; return render() }
   if(a==="whoopen"){ whoOpen=whoOpen===t.dataset.w?"":t.dataset.w; return render() }
@@ -1822,17 +1888,17 @@ document.addEventListener("pointermove",e=>{
   if(!s.lock){ if(Math.abs(dx)>10||Math.abs(dy)>10) s.lock=Math.abs(dx)>Math.abs(dy)?"x":"y"; else return }
   if(s.lock!=="x"){ s.el=null; return }
   s.dx=dx; s.moved=true;
-  if(!s.bg){ s.bg=document.createElement("div"); s.bg.className="swipe-bg"; s.bg.innerHTML=`<span>★ ${L("Save","Guardar")}</span><span>${L("Archive","Arquivar")}</span>`; s.el.parentNode.insertBefore(s.bg,s.el); s.bg.style.top=s.el.offsetTop+"px"; s.bg.style.height=s.el.offsetHeight+"px" }
-  s.bg.style.background=dx>0?"var(--gold)":"var(--ink3)";
+  if(!s.bg){ s.bg=document.createElement("div"); s.bg.className="swipe-bg"; const lib=s.el.dataset.lib!==undefined, x=lib?libItem(s.el.dataset.id):byId(s.el.dataset.id)||{}; s.bg.innerHTML=`<span>${lib?L("Remove","Tirar"):"★ "+L("Save","Guardar")}</span><span>${(lib?x.done:marked("hidden",x))?L("Restore","Repor"):lib?L("Read","Lido"):L("Archive","Arquivar")}</span>`; s.back=lib?!!x.done:marked("hidden",x); s.el.parentNode.insertBefore(s.bg,s.el); s.bg.style.top=s.el.offsetTop+"px"; s.bg.style.height=s.el.offsetHeight+"px" }
+  s.bg.style.background=dx>0?"#9A6A00":s.back?"#1B7440":"#5C6068";
   s.el.style.transform=`translateX(${dx}px)`;
 },{passive:true});
 document.addEventListener("pointerup",()=>{
   const s=swipe; if(!s.el) return;
-  const el=s.el, id=el.dataset.id, dx=s.dx, bg=s.bg;
+  const el=s.el, id=el.dataset.id, lib=el.dataset.lib!==undefined, dx=s.dx, bg=s.bg;
   el.style.transition="transform .2s"; el.style.transform="";
   setTimeout(()=>{ el.style.transition=""; bg&&bg.remove() },200);
   s.bg=null; s.el=null;
-  if(dx>90) act("save",id); else if(dx<-90) act("hide",id);
+  if(dx>90){ GONE.delete(id); act("save",id) } else if(dx<-90) putAway(id,lib);
   setTimeout(()=>{ s.moved=false },60);
 });
 /* no pinch zoom: the app is laid out for the screen, like a native app (iOS ignores user-scalable) */
@@ -1929,7 +1995,7 @@ addEventListener("touchend",()=>{
 async function refreshAll(){
   if(ptr.busy) return;
   const el=$("#ptr"), btn=$("#refreshbtn"); ptr.busy=true; btn.classList.add("busy"); el.classList.add("busy"); el.style.opacity=1; el.style.transform="translateY(14px)";
-  readNow.clear(); prevVisit=Date.now(); LS.set("prevVisit",prevVisit);
+  GONE.clear(); readNow.clear(); prevVisit=Date.now(); LS.set("prevVisit",prevVisit);
   try{ const reg=await navigator.serviceWorker.getRegistration(); if(reg) (await reg.getNotifications()).forEach(n=>n.close()) }catch(_){}
   await load();
   // the daily search runs once a day; a pull also starts one if the last is over an hour old
@@ -2107,7 +2173,8 @@ function renderSettings(){
   <div class="grp-label">${L("Language","Idioma")}</div>
   <div class="grp"><div class="item"><div class="seg" style="margin:0"><button data-lang="en" class="${LANG==="en"?"on":""}">English</button><button data-lang="pt" class="${LANG==="pt"?"on":""}">Português</button></div></div></div>
   <div class="grp-label">${L("Theme","Tema")}</div>
-  <div class="grp"><div class="item">${themePicker()}</div></div>
+  <div class="grp"><div class="item">${themePicker()}</div>${lookPicker()}</div>
+  <p class="help">${L("Each theme keeps its own colours. Automatic goes light or dark with your device; any other background stays the same day and night. Lume adjusts a colour that would be hard to read.","Cada tema guarda as suas cores. A cor de fundo automática fica clara ou escura com o aparelho; qualquer outra fica igual de dia e de noite. A Lume acerta uma cor que fosse difícil de ler.")}</p>
   <div class="grp-label">${L("Profile","Perfil")}</div>
   <div class="grp">${who?`<div class="item who"><div class="avatar">${esc((who.name||"?")[0])}</div><div><b>${esc(who.name)}</b><div style="font-size:13px;color:var(--ink2)">${esc(who.inst||"")}</div></div></div>`:""}
     <div class="item"><div class="lbl">ORCID</div><div class="addrow"><input class="field" id="orcid" value="${esc(draft.orcid||"")}" placeholder="0000-0000-0000-0000" autocomplete="off"><button data-a2="suggest">${suggBusy?'<span class="spinner"></span>':L("Analyse","Analisar")}</button></div></div></div>
@@ -2179,6 +2246,12 @@ function readForm(){
   LS.set("token",$("#token").value.trim());
   if($("#tokenExpires").value) draft.tokenExpires=$("#tokenExpires").value; else delete draft.tokenExpires;
 }
+// a colour of your own: the app changes as you move over the palette
+for(const ev of ["input","change"]) $("#sheet").addEventListener(ev,e=>{
+  const k=e.target.type==="color"&&e.target.dataset.look; if(!k) return;
+  LOOK.choose(curTheme(),k,e.target.value);
+  if(ev==="change"){ const y=$("#sheet").scrollTop; readForm(); renderSettings(); $("#sheet").scrollTop=y }
+});
 $("#sheet").addEventListener("click",e=>{
   if($("#sheet").dataset.mode!=="settings") return;
   const t=e.target.closest("button"); if(!t) return;
@@ -2188,7 +2261,8 @@ $("#sheet").addEventListener("click",e=>{
   if(t.dataset.add){ const k=t.dataset.add, v=$("#add-"+k).value.trim(); if(v&&!draft[k].includes(v)) draft[k].push(v); renderSettings(); return $("#add-"+k).focus() }
   if(t.dataset.follow){ const r=followRes[+t.dataset.follow]; draft.follow=[...(draft.follow||[]).filter(f=>f.id!==r.id),{id:r.id,name:r.name}]; followRes=[]; return renderSettings() }
   if(t.dataset.unfollow){ draft.follow.splice(+t.dataset.unfollow,1); return renderSettings() }
-  if(t.dataset.themeSet){ document.documentElement.dataset.theme=t.dataset.themeSet; LS.set("theme",t.dataset.themeSet); paintBar(); const y=$("#sheet").scrollTop; readForm(); renderSettings(); $("#sheet").scrollTop=y; return render() }
+  if(t.dataset.themeSet){ document.documentElement.dataset.theme=t.dataset.themeSet; LS.set("theme",t.dataset.themeSet); LOOK.paint(); const y=$("#sheet").scrollTop; readForm(); renderSettings(); $("#sheet").scrollTop=y; return render() }
+  if(t.dataset.look){ LOOK.choose(curTheme(),t.dataset.look,t.dataset.c); const y=$("#sheet").scrollTop; renderSettings(); $("#sheet").scrollTop=y; return }
   if(t.dataset.lang){ LS.set("lang",t.dataset.lang); draft.lang=t.dataset.lang; if(token()&&repo()) putFile("config.json",JSON.stringify({...config,lang:t.dataset.lang},null,2)+"\n","Language: "+t.dataset.lang).catch(()=>{}); return location.reload() }
   const a=t.dataset.a2;
   if(a==="suggest") return loadSuggestions();
@@ -2226,7 +2300,7 @@ async function setNotePass(btn={}){
     toast(L("Notes password saved. Use the same one on your other devices.","Palavra-passe guardada. Usa a mesma nos outros aparelhos."),4000);
   }finally{ btn.disabled=false }
 }
-const SETUP_KEYS=["token","notePass","repo","zotero","theme","lang","state","sort","topicsOpen","stateLog","library","libSections","libSynced"];
+const SETUP_KEYS=["token","notePass","repo","zotero","theme","look","lang","state","sort","topicsOpen","stateLog","library","libSections","libSynced"];
 async function exportSetup(){
   const o={}; for(const k of SETUP_KEYS){ const v=localStorage.getItem("lume."+k); if(v!=null) o[k]=v }
   const code="LUME1:"+b64(JSON.stringify(o));
