@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto as crypto } from "node:crypto";
-import { parseWikiCfp, parseCfpDate, mergeItems, notifications, encryptSubscription, decryptSubscription, normOrcid, invAbs, hIndex, makePushKeys } from "./lib.mjs";
+import { parseWikiCfp, parseCfpDate, mergeItems, notifications, encryptSubscription, decryptSubscription, normOrcid, invAbs, hIndex, makePushKeys, pushTopic } from "./lib.mjs";
 
 const CFP = `<table><tr bgcolor="#f6f6f6">
 <td rowspan="2" align="left"><a href="/cfp/servlet/event.showcfp?eventid=187654&amp;copyownerid=12345">WATOC 2027</a></td>
@@ -205,4 +205,11 @@ test("push keys made by the job open what the app encrypts", async () => {
   const k = await makePushKeys(), sub = { endpoint: "https://push.example/1", keys: { p256dh: "a", auth: "b" } };
   assert.ok(k.privateKey.d && !k.publicKey.d);
   assert.deepEqual(await decryptSubscription(await encryptSubscription(sub, k.publicKey), k.privateKey), sub);
+});
+
+test("push topics are valid base64url", () => {
+  for (const t of ["citations", "papers", "events", "retractions", "digest", "published", "month"]) {
+    const x = pushTopic(t);
+    assert.match(x, /^[\w-]{1,32}$/); assert.equal(Buffer.from(x, "base64url").toString(), t);
+  }
 });

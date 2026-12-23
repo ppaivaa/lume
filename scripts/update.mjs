@@ -12,7 +12,7 @@ import path from "node:path";
 import webpush from "web-push";
 import {
   DAY, isoDay, cleanQ, authList, normOrcid, toWork, shortId, parseWikiCfp, mergeItems, trim, hIndex,
-  notifications, decryptSubscription, makePushKeys, knownSet, saveKnown, invAbs,
+  notifications, decryptSubscription, makePushKeys, pushTopic, knownSet, saveKnown, invAbs,
   parseConfident, digest, publishedNote, normTitle, ogImage,
 } from "./lib.mjs";
 import { makeScorer } from "./score.mjs";
@@ -509,10 +509,11 @@ async function push(msgs) {
     catch (e) { errors.push(`device ${f}: could not decrypt (${e.message})`); continue }
     for (const m of msgs) {
       if (DRY) { log(`[dry run] would send to ${f}: ${m.title}`); continue }
-      try { await webpush.sendNotification(sub, JSON.stringify(m), { TTL: 86400, urgency: "normal", topic: m.tag }) ; log(`Sent "${m.title}" to ${f}`) }
+      try { await webpush.sendNotification(sub, JSON.stringify(m), { TTL: 86400, urgency: "normal", topic: pushTopic(m.tag) }) ; log(`Sent "${m.title}" to ${f}`) }
       catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) { log(`Device ${f} is no longer subscribed, removing it`); fs.rmSync(path.join(DEVICES, f)); break }
         errors.push(`push to ${f}: ${e.statusCode || ""} ${e.body || e.message}`);
+        log(`! "${m.title}" was not sent to ${f}: ${e.statusCode || ""} ${e.body || e.message}`);
       }
     }
   }

@@ -172,6 +172,9 @@ export async function encryptSubscription(sub, publicJwk) {
   return { v: 1, key: enc(wrapped), iv: enc(iv), data: enc(data) };
 }
 
+// Apple reads the Topic header as base64url and refuses words that cannot be one, such as
+// "citations" (9 letters), so the tag goes encoded
+export const pushTopic = tag => Buffer.from(String(tag)).toString("base64url").slice(0, 32);
 export async function makePushKeys() {
   const k = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["wrapKey", "unwrapKey"]);
   const [publicKey, privateKey] = await Promise.all([k.publicKey, k.privateKey].map(x => crypto.subtle.exportKey("jwk", x)));
